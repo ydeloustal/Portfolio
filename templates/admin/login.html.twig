@@ -1,0 +1,20 @@
+{% extends 'admin/_auth.html.twig' %}
+{% block title %}Connexion{% endblock %}
+{% block body %}
+<main class="auth" id="main">
+  <div class="auth-box">
+    <img src="/favicon.png" alt="" width="48" height="48">
+    <h1>Administration</h1>
+    {% if error %}<div class="alert" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</div>{% endif %}
+    <div class="auth-card">
+      <form method="post" action="{{ path('admin_login') }}">
+        <div class="f"><label for="email">Email</label><input id="email" type="email" name="email" value="{{ last_email }}" autocomplete="username" required autofocus></div>
+        <div class="f"><label for="password">Mot de passe</label><input id="password" type="password" name="password" autocomplete="current-password" required></div>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}" data-controller="csrf-protection">
+        <button class="btn btn-green" type="submit">Se connecter</button>
+      </form>
+    </div>
+    <p class="hint"><a href="{{ path('home') }}">← Retour au site</a></p>
+  </div>
+</main>
+{% endblock %}

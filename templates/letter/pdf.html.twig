@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { margin: 22mm 22mm 20mm 22mm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.5; color: #1f2328; }
+  .from { margin-bottom: 14mm; }
+  .from b { font-size: 13pt; }
+  .to { margin-left: 95mm; margin-bottom: 10mm; }
+  .date { text-align: right; margin-bottom: 8mm; }
+  .subject { font-weight: bold; margin-bottom: 8mm; }
+  .body p { margin: 0 0 3.5mm; text-align: justify; }
+  .body ul { margin: 0 0 3.5mm 6mm; }
+  .sign { margin-top: 10mm; margin-left: 95mm; }
+  .muted { color: #59636e; }
+</style>
+</head>
+<body>
+  <div class="from">
+    <b>{{ profile.name|default('') }}</b><br>
+    {% if profile.city %}{{ profile.city }}<br>{% endif %}
+    {% if profile.phone %}{{ profile.phone }}<br>{% endif %}
+    {{ profile.email|default('') }}
+  </div>
+  <div class="to">
+    {% if application.company %}<b>{{ application.company.name }}</b><br>{% endif %}
+    {% if application.contact %}À l'attention de {{ application.contact.name }}{% if application.contact.role %}, {{ application.contact.role }}{% endif %}<br>{% endif %}
+    {% if application.company and application.company.address %}{{ application.company.address|nl2br }}<br>{% endif %}
+    {% if application.company and application.company.city %}{{ application.company.city }}{% endif %}
+  </div>
+  <div class="date">{{ profile.city|default('')|split(',')|first }}{{ profile.city ? ', le ' : 'Le ' }}{{ letter.variables.date|default('now'|date('d/m/Y')) }}</div>
+  {% if letter.subject %}<div class="subject">Objet : {{ letter.subject }}</div>{% endif %}
+  <div class="body">{{ letter.body|raw }}</div>
+  <div class="sign">{{ profile.name|default('') }}</div>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{% extends 'admin/_layout.html.twig' %}
+{% block head %}
+<meta name="csrf-token" content="{{ csrf_token('api') }}">
+{% if entry %}
+  {% for css in entry.css|default([]) %}<link rel="stylesheet" href="/admin-app/{{ css }}">{% endfor %}
+  <script type="module" src="/admin-app/{{ entry.file }}"></script>
+{% endif %}
+{% endblock %}
+{% block body %}
+<div id="root">{% if not entry %}<p style="padding:24px;font-family:sans-serif">L'interface d'administration n'est pas compilée : lancez <code>npm run build</code> dans <code>admin/</code>.</p>{% endif %}</div>
+{% endblock %}
