@@ -5,6 +5,7 @@
   <div class="auth-box">
     <img class="logo" src="/favicon.png" alt="" width="48" height="41">
     <h1>Administration</h1>
+    {% for msg in app.flashes('login') %}<div class="alert ok-alert" role="status">{{ msg }}</div>{% endfor %}
     {% if error %}<div class="alert" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</div>{% endif %}
     <div class="auth-card">
       <form method="post" action="{{ path('admin_login') }}">
@@ -14,6 +15,7 @@
         <button class="btn btn-green" type="submit">Se connecter</button>
       </form>
     </div>
+    <p class="hint"><a href="{{ path('admin_reset_request') }}">Mot de passe oublié ?</a></p>
     <p class="hint"><a href="{{ path('home') }}">← Retour au site</a></p>
   </div>
 </main>

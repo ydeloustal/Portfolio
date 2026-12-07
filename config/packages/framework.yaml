@@ -15,6 +15,10 @@ framework:
             policy: sliding_window
             limit: 3
             interval: '10 minutes'
+        password_reset:
+            policy: sliding_window
+            limit: 3
+            interval: '1 hour'
 
 when@test:
     framework:
@@ -23,4 +27,6 @@ when@test:
             storage_factory_id: session.storage.factory.mock_file
         rate_limiter:
             contact:
+                policy: no_limit
+            password_reset:
                 policy: no_limit
