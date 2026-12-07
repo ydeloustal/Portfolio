@@ -71,6 +71,35 @@ class Project
     #[ORM\Column]
     public bool $published = true;
 
+    /**
+     * Couches de l'application travaillées sur le projet, déduites des technologies :
+     * « ui » (interface), « api » (serveur) et « db » (données).
+     *
+     * @return list<'ui'|'api'|'db'>
+     */
+    public function layers(): array
+    {
+        $map = [
+            'ui' => ['vue', 'react', 'html', 'css', 'scss', 'twig', 'javascript', 'typescript', 'dataviz', 'i18n', 'figma', 'unity'],
+            'api' => ['symfony', 'api platform', 'api rest', 'rest', 'node', 'express', 'jwt', 'mcp', 'php'],
+            'db' => ['sql', 'mysql', 'mariadb', 'postgres', 'mongodb', 'doctrine', 'api platform', 'sqlite'],
+        ];
+        $techs = array_map(static fn (string $t) => mb_strtolower($t), [...$this->technologies, ...$this->languages]);
+        $layers = [];
+        foreach ($map as $layer => $keywords) {
+            foreach ($techs as $t) {
+                foreach ($keywords as $k) {
+                    if (str_contains($t, $k)) {
+                        $layers[] = $layer;
+                        continue 3;
+                    }
+                }
+            }
+        }
+
+        return $layers;
+    }
+
     public function mainUrl(): ?string
     {
         return $this->demoUrl ?? $this->repoUrl;

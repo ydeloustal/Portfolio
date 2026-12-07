@@ -17,7 +17,9 @@ final class SiteTest extends AppTestCase
         $crawler = $this->client->request('GET', '/');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Yoan Test');
-        self::assertSame(2, $crawler->filter('a:contains("troco")')->count(), 'Épinglé + liste');
+        self::assertSame(1, $crawler->filter('.projs a[href="https://troco.example.com"]')->count(), 'Carte du projet');
+        self::assertSelectorExists('dialog#p-troco');
+        self::assertSame('ui api', $crawler->filter('.projs li[data-layers]')->attr('data-layers'), 'Couches déduites des langages');
         self::assertStringNotContainsString('Brouillon', (string) $this->client->getResponse()->getContent());
         self::assertStringNotContainsString('<script>x</script>', (string) $this->client->getResponse()->getContent());
         self::assertSelectorExists('script[type="application/ld+json"]');

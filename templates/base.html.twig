@@ -7,39 +7,30 @@
 <title>{% block title %}{{ site_title }}{% endblock %}</title>
 <meta name="description" content="{% block description %}{{ profile.seoDescription }}{% endblock %}">
 <link rel="canonical" href="{% block canonical %}{{ url('home') }}{% endblock %}">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#E9E9EC">
 {% block meta %}{% endblock %}
 <link rel="icon" href="/favicon.png" type="image/png">
-<link rel="preload" href="{{ asset('fonts/Syne-700.woff2') }}" as="font" type="font/woff2" crossorigin>
-<script>(function(){try{var t=localStorage.getItem('theme')}catch(e){}t=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t})()</script>
+<script>(function(){try{var t=localStorage.getItem('theme')}catch(e){}t=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t})()</script>
 <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
 {% block stylesheets %}{% endblock %}
 {% block javascripts %}{{ importmap('app') }}{% endblock %}
 </head>
-<body>
+<body data-controller="tabs">
 <a class="skip" href="#main">Aller au contenu</a>
+<div class="glow" aria-hidden="true"><i></i><i></i></div>
 {{ include('site/_icons.html.twig') }}
-<div class="top">
-  <div class="wrap">
-    <a class="crumb" href="{{ path('home') }}#apercu">
-      <img class="logo" src="/favicon.png" alt="" width="32" height="27">
-      <span><b style="color:var(--fg)">{{ profile.handle }}</b> / portfolio</span>
-    </a>
-    <div class="right">
-      <button class="btn btn-sq" type="button" data-controller="theme" data-action="theme#toggle" aria-label="Basculer le thème clair / sombre">
-        <svg class="oc i-sun" aria-hidden="true"><use href="#o-sun"/></svg><svg class="oc i-moon" aria-hidden="true"><use href="#o-moon"/></svg>
-      </button>
-      {% if profile.cvPath %}
-      <a class="btn btn-green" href="{{ profile.cvPath }}">
-        <svg class="oc" aria-hidden="true"><use href="#o-download"/></svg><span class="btn-label">Télécharger le CV</span><span class="btn-label-short" aria-hidden="true">CV</span><span class="sr-only">(PDF)</span>
-      </a>
-      {% endif %}
-    </div>
+<header class="top">
+  <div class="bar g">
+    <a class="me" href="{{ path('home') }}">{% if profile.photoPath %}<img src="{{ profile.photoPath }}" alt="" width="40" height="40">{% endif %}{{ profile.name }}</a>
+    {% block nav %}{% endblock %}
+    <button class="ib" type="button" data-controller="theme" data-action="theme#toggle" aria-label="Changer de thème">
+      <svg class="oc i-sun" aria-hidden="true"><use href="#o-sun"/></svg><svg class="oc i-moon" aria-hidden="true"><use href="#o-moon"/></svg>
+    </button>
   </div>
-</div>
+</header>
 {% block body %}{% endblock %}
 <footer>
-  <div class="wrap"><span>© {{ 'now'|date('Y') }} {{ profile.name }}</span><a href="{{ path('privacy') }}">Confidentialité</a>{% if profile.githubUrl %}<a href="{{ profile.githubUrl }}">GitHub</a>{% endif %}{% if profile.linkedinUrl %}<a href="{{ profile.linkedinUrl }}">LinkedIn</a>{% endif %}</div>
+  <div class="wrap"><span>© {{ 'now'|date('Y') }} {{ profile.name }}</span><a href="{{ path('privacy') }}">Confidentialité</a>{% if profile.githubUrl %}<a href="{{ profile.githubUrl }}">GitHub</a>{% endif %}{% if profile.linkedinUrl %}<a href="{{ profile.linkedinUrl }}">LinkedIn</a>{% endif %}<span>Symfony, hébergé sur mon serveur</span></div>
 </footer>
 </body>
 </html>

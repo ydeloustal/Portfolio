@@ -6,8 +6,8 @@
 
 Mon portfolio, et l'outil personnel qui me sert à gérer ma recherche d'alternance.
 
-- **Site public** ([ydeloustal.fr](https://ydeloustal.fr)) : direction artistique inspirée de GitHub (thèmes clair et sombre), rendu côté serveur, contenu entièrement géré depuis l'admin.
-- **Admin** (`/admin`) : application React + TypeScript protégée par mot de passe et double authentification (TOTP).
+- **Site public** ([ydeloustal.fr](https://ydeloustal.fr)) : interface inspirée de One UI : widgets en verre dépoli, accent orange, thèmes clair et sombre, rendu côté serveur, contenu entièrement géré depuis l'admin.
+- **Admin** (`/admin`) : application React + TypeScript protégée par mot de passe et double authentification (TOTP), avec réinitialisation du mot de passe par email.
 - **Suivi des candidatures** : tableau filtrable, vue pipeline en glisser-déposer, historique daté, relances calculées automatiquement (J+7 puis J+14), import et export CSV.
 - **Lettres de motivation** : modèles avec variables (`{{entreprise}}`, `{{poste}}`, `{{date}}`…), génération depuis une candidature, retouche dans un éditeur riche, export PDF.
 - **Serveur MCP** (`/_mcp`) : Claude peut faire les mêmes opérations que l'admin, avec un jeton révocable. Chaque appel est journalisé.
@@ -16,7 +16,7 @@ Mon portfolio, et l'outil personnel qui me sert à gérer ma recherche d'alterna
 
 ```
                  ┌──────────────── Symfony 7.4 (PHP 8.4+) ────────────────┐
- Visiteur ──────▶│ Controller/Site  ─ Twig + Stimulus (maquette v4)        │
+ Visiteur ──────▶│ Controller/Site  ─ Twig + Stimulus (widgets)            │
                  │                                                         │
  Admin React ───▶│ /api  (session + CSRF) ─┐                               │
                  │                         ├─▶ Service/ ─▶ Doctrine ─▶ MariaDB

@@ -40,13 +40,32 @@ final class SiteController extends AbstractController
         }
         ksort($languages);
 
+        $timeline = $this->em->getRepository(TimelineItem::class)->findBy([], ['position' => 'ASC', 'id' => 'ASC']);
+        // Frise des années du widget « Parcours » : de la première année citée jusqu'à aujourd'hui (4 au plus).
+        $now = (int) date('Y');
+        $first = $now;
+        foreach ($timeline as $t) {
+            if (preg_match_all('/\b(19|20)\d{2}\b/', $t->period.' '.$t->title, $m)) {
+                $first = min($first, ...array_map('intval', $m[0]));
+            }
+        }
+        $featured = null;
+        foreach ($projects as $p) {
+            if ($p->pinned && $p->image) {
+                $featured = $p;
+                break;
+            }
+        }
+
         $response = $this->render('site/home.html.twig', [
             'profile' => $this->profile(),
             'projects' => $projects,
             'pinned' => array_values(array_filter($projects, fn (Project $p) => $p->pinned)),
             'languages' => array_keys($languages),
             'skills' => $skills,
-            'timeline' => $this->em->getRepository(TimelineItem::class)->findBy([], ['position' => 'ASC', 'id' => 'ASC']),
+            'timeline' => $timeline,
+            'years' => range(max($first, $now - 3), $now),
+            'featured' => $featured,
         ]);
         $response->setPublic()->setMaxAge(0)->setSharedMaxAge(300);
 

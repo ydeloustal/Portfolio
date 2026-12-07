@@ -17,6 +17,6 @@ export default class extends Controller {
         const dark = document.documentElement.dataset.theme === 'dark';
         this.element.setAttribute('aria-label', dark ? 'Passer en thème clair' : 'Passer en thème sombre');
         this.element.title = this.element.getAttribute('aria-label');
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#010409' : '#f6f8fa');
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#09090B' : '#E9E9EC');
     }
 }
