@@ -33,19 +33,34 @@ APP="$1"; R="$APP/releases/$2"
 cd "$R"
 ln -sfn "$APP/shared/.env.local" .env.local
 rm -rf var public/uploads
-mkdir -p "$APP/shared/var" "$APP/shared/uploads"
-sudo chown -R "$(id -un)":www-data "$APP/shared/var" "$APP/shared/uploads"
-sudo chmod -R g+rwX "$APP/shared/var" "$APP/shared/uploads"
-sudo find "$APP/shared/var" "$APP/shared/uploads" -type d -exec chmod g+s {} +
-ln -sfn "$APP/shared/var" var
+mkdir -p "$APP/shared/var/log" "$APP/shared/var/sessions" "$APP/shared/uploads"
+sudo chown -R "$(id -un)":www-data "$APP/shared/var/log" "$APP/shared/var/sessions" "$APP/shared/uploads"
+sudo chmod -R g+rwX "$APP/shared/var/log" "$APP/shared/var/sessions" "$APP/shared/uploads"
+sudo find "$APP/shared/var/log" "$APP/shared/var/sessions" "$APP/shared/uploads" -type d -exec chmod g+s {} +
+# Cache propre à chaque release (jamais partagé : l'ancienne release sert encore pendant la préparation) ;
+# seuls les journaux, les sessions et les fichiers envoyés sont partagés.
+mkdir var
+ln -sfn "$APP/shared/var/log" var/log
+ln -sfn "$APP/shared/var/sessions" var/sessions
 ln -sfn "$APP/shared/uploads" public/uploads
 sudo chgrp -R www-data "$R" && sudo chmod -R g+rX,o-rwx "$R"
+sudo chmod 2775 var
 c() { sudo -u www-data php -d memory_limit=256M bin/console --env=prod --no-interaction "$@"; }
 c cache:clear
+# Contrôle avant bascule : la page d'accueil doit répondre 200 avec cette release
+sudo -u www-data php -r 'require "vendor/autoload.php"; (new Symfony\Component\Dotenv\Dotenv())->bootEnv(".env"); $k = new App\Kernel("prod", false); $s = $k->handle(Symfony\Component\HttpFoundation\Request::create("https://ydeloustal.fr/"))->getStatusCode(); echo "Accueil : $s\n"; exit($s === 200 ? 0 : 1);'
 c doctrine:migrations:migrate --allow-no-migration
 ln -sfn "$R" "$APP/current.tmp" && mv -Tf "$APP/current.tmp" "$APP/current"
 # Garde les 3 dernières releases
 ls -1dt "$APP"/releases/* | tail -n +4 | xargs -r sudo rm -rf
 echo "Release active : $(readlink "$APP/current")"
 REMOTE
-echo "✓ Déployé"
+# Vérification réelle (nginx + PHP-FPM) ; retour automatique à la release précédente en cas d'échec
+sleep 2
+CODE="$(curl -s -o /dev/null -w '%{http_code}' "${CHECK_URL:-https://ydeloustal.fr/}?deploy=$RELEASE")"
+if [ "$CODE" != 200 ]; then
+  echo "✗ Accueil en $CODE : retour à la release précédente" >&2
+  ssh "$HOST" "cd $APP && P=\$(ls -1t releases | sed -n 2p) && ln -sfn releases/\$P current.tmp && mv -Tf current.tmp current && readlink current"
+  exit 1
+fi
+echo "✓ Déployé (accueil en 200)"
