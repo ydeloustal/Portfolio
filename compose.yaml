@@ -1,0 +1,13 @@
+# Base de données locale pour le développement (la production utilise le MySQL/MariaDB du VPS)
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: portfolio
+      MARIADB_USER: portfolio
+      MARIADB_PASSWORD: portfolio
+      MARIADB_ROOT_PASSWORD: root
+    ports: ["127.0.0.1:3307:3306"]
+    volumes: [db_data:/var/lib/mysql]
+volumes:
+  db_data:
