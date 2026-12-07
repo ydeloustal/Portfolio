@@ -3,7 +3,7 @@
 {% block body %}
 <main class="auth" id="main">
   <div class="auth-box">
-    <img src="/favicon.png" alt="" width="48" height="48">
+    <img class="logo" src="/favicon.png" alt="" width="48" height="41">
     <h1>Administration</h1>
     {% if error %}<div class="alert" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</div>{% endif %}
     <div class="auth-card">

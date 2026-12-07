@@ -71,7 +71,7 @@
       <ul class="pins">
         {% for p in pinned %}
         <li class="repo">
-          <div class="shot">{% if p.image %}<img src="{{ p.image }}" alt="Aperçu de {{ p.title }}" loading="lazy" decoding="async" width="460" height="230">{% endif %}</div>
+          {% if p.image %}<div class="shot"><img src="{{ p.image }}" alt="Aperçu de {{ p.title }}" loading="lazy" decoding="async" width="460" height="230"></div>{% endif %}
           <div class="in">
             <div class="name"><svg class="oc" aria-hidden="true"><use href="#o-repo"/></svg>{% if p.mainUrl %}<a href="{{ p.mainUrl }}">{{ p.slug }}</a>{% else %}<b>{{ p.slug }}</b>{% endif %}{% if p.label %}<span class="label">{{ p.label }}</span>{% endif %}</div>
             <p>{{ p.summary }}</p>
@@ -129,7 +129,7 @@
     <section id="contact" aria-labelledby="h-contact">
       <div class="h"><h2 id="h-contact">Contact</h2>{% if profile.email %}<small>ou directement à <a href="mailto:{{ profile.email }}">{{ profile.email }}</a></small>{% endif %}</div>
       <div class="comment">
-        <img src="/favicon.png" alt="" width="40" height="40">
+        <img class="logo" src="/favicon.png" alt="" width="40" height="34">
         <div class="box">
           <div class="box-h"><span>Nouveau message</span></div>
           <form action="{{ path('contact') }}" method="post" novalidate data-controller="contact" data-action="contact#submit">
