@@ -34,9 +34,10 @@ cd "$R"
 ln -sfn "$APP/shared/.env.local" .env.local
 rm -rf var public/uploads
 mkdir -p "$APP/shared/var/log" "$APP/shared/var/sessions" "$APP/shared/uploads"
-sudo chown -R "$(id -un)":www-data "$APP/shared/var/log" "$APP/shared/var/sessions" "$APP/shared/uploads"
-sudo chmod -R g+rwX "$APP/shared/var/log" "$APP/shared/var/sessions" "$APP/shared/uploads"
-sudo find "$APP/shared/var/log" "$APP/shared/var/sessions" "$APP/shared/uploads" -type d -exec chmod g+s {} +
+# Dossiers seulement, jamais leur contenu : PHP refuse les fichiers de session qui ne sont pas à www-data
+for d in "$APP/shared/var/log" "$APP/shared/var/sessions" "$APP/shared/uploads"; do
+  sudo chown "$(id -un)":www-data "$d" && sudo chmod 2775 "$d"
+done
 # Cache propre à chaque release (jamais partagé : l'ancienne release sert encore pendant la préparation) ;
 # seuls les journaux, les sessions et les fichiers envoyés sont partagés.
 mkdir var
