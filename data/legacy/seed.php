@@ -74,7 +74,7 @@ MD,
 <p>{{formule}}</p>
 <p>Étudiant en deuxième année de BUT MMI à l'IUT de Troyes, parcours développement web, je vous adresse ma candidature pour le poste de <strong>{{poste}}</strong> en {{type_contrat}} au sein de {{entreprise}}.</p>
 <p>Je conçois des applications de bout en bout : des API avec Symfony et API Platform, et les interfaces qui les utilisent, en Vue.js ou en React Native. Mes projets universitaires et personnels, visibles sur ydeloustal.fr, m'ont appris à livrer un produit complet, testé et documenté, en équipe comme en autonomie.</p>
-<p>Rejoindre {{entreprise}} me permettrait de mettre ces compétences au service de projets concrets tout en continuant à progresser aux côtés de développeurs expérimentés. {{rythme}}</p>
+<p>Rejoindre {{entreprise}} me permettrait de mettre ces compétences au service de projets concrets tout en continuant à progresser aux côtés de développeurs expérimentés.</p>
 <p>Je serais ravi d'échanger avec vous lors d'un entretien. Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.</p>
 HTML,
     ],

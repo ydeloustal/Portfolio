@@ -1,6 +1,11 @@
 framework:
     secret: '%env(APP_SECRET)%'
     session:
+        handler_id: session.handler.native_file
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
+        gc_probability: 1
+        cookie_lifetime: 0
+        gc_maxlifetime: 14400
         cookie_secure: auto
         cookie_samesite: lax
         cookie_httponly: true

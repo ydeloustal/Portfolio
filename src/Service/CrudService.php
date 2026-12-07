@@ -59,7 +59,7 @@ final class CrudService
         }
         $rows = $qb->setMaxResults(max(1, min($limit, 500)))->setFirstResult(max(0, $offset))->getQuery()->getResult();
 
-        return ['items' => array_map(fn (object $o) => $this->normalize($resource, $o), $rows), 'total' => $total];
+        return ['items' => array_values(array_map(fn (object $o) => $this->normalize($resource, $o), $rows)), 'total' => $total];
     }
 
     public function find(string $resource, int $id): object
@@ -138,7 +138,11 @@ final class CrudService
         $this->em->flush();
     }
 
-    /** Réordonne selon la liste d'identifiants fournie. @param list<int> $ids */
+    /**
+     * Réordonne selon la liste d'identifiants fournie.
+     *
+     * @param array<int> $ids
+     */
     public function reorder(string $resource, array $ids): void
     {
         $def = ResourceRegistry::get($resource);
@@ -183,7 +187,11 @@ final class CrudService
         return (string) $o->{ResourceRegistry::get($resource)['title']};
     }
 
-    /** Applique les données reçues sur l'objet, puis le valide. @param array<string, mixed> $data */
+    /**
+     * Applique les données reçues sur l'objet, puis le valide.
+     *
+     * @param array<string, mixed> $data
+     */
     public function apply(string $resource, object $o, array $data): void
     {
         $def = ResourceRegistry::get($resource);
@@ -233,11 +241,10 @@ final class CrudService
             'bool' => (bool) filter_var($value, \FILTER_VALIDATE_BOOL),
             'date', 'datetime' => $empty ? null : $this->date((string) $value),
             'tags' => $this->tags($value),
-            'choice' => $empty ? throw new \InvalidArgumentException('Choix obligatoire.') : (
-                \array_key_exists((string) $value, $f['choices']) ? (($f['cast'] ?? null) === 'int' ? (int) $value : (string) $value) : throw new \InvalidArgumentException('Choix invalide.')
-            ),
+            'choice' => $empty ? throw new \InvalidArgumentException('Choix obligatoire.') : (\array_key_exists((string) $value, $f['choices']) ? (($f['cast'] ?? null) === 'int' ? (int) $value : (string) $value) : throw new \InvalidArgumentException('Choix invalide.')),
             'relation' => $empty ? null : $this->find($f['resource'], (int) (\is_array($value) ? ($value['id'] ?? 0) : $value)),
             'json' => \is_array($value) ? $value : $current,
+            'html' => $empty ? '' : Html::clean((string) $value),
             default => $empty ? (\is_string($current) ? '' : null) : (\is_scalar($value) ? (string) $value : throw new \InvalidArgumentException('Texte attendu.')),
         };
     }

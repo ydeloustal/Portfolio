@@ -10,8 +10,8 @@ use Symfony\Component\String\Slugger\AsciiSlugger;
 final class UploadService
 {
     private const RULES = [
-        'image' => ['mimes' => ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'], 'max' => 3_000_000],
-        'pdf' => ['mimes' => ['application/pdf' => 'pdf'], 'max' => 5_000_000],
+        'image' => ['mimes' => ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'], 'max' => 2_000_000],
+        'pdf' => ['mimes' => ['application/pdf' => 'pdf'], 'max' => 2_000_000],
     ];
 
     public function __construct(private readonly string $uploadDir)

@@ -10,8 +10,6 @@ use App\Exception\NotFound;
 use Doctrine\ORM\EntityManagerInterface;
 use Dompdf\Dompdf;
 use Dompdf\Options;
-use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
-use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 use Twig\Environment;
 
@@ -47,13 +45,13 @@ final class LetterService
         $contact = $app->contact?->name;
 
         return [
-            'entreprise' => $app->company?->name ?? '',
+            'entreprise' => $app->company->name ?? '',
             'poste' => $app->jobTitle,
-            'type_contrat' => Application::TYPES[$app->type] ?? $app->type,
+            'type_contrat' => mb_strtolower(Application::TYPES[$app->type] ?? $app->type),
             'rythme' => $app->rhythm ?? '',
             'date' => (string) $fmt->format(new \DateTimeImmutable()),
-            'adresse_entreprise' => $app->company?->address ?? '',
-            'ville' => $app->company?->city ?? ($app->location ?? ''),
+            'adresse_entreprise' => $app->company->address ?? '',
+            'ville' => $app->company->city ?? ($app->location ?? ''),
             'contact' => $contact ?? '',
             'formule' => $contact ? "Bonjour $contact," : 'Madame, Monsieur,',
             'debut_contrat' => $app->contractStart ? (string) $fmt->format($app->contractStart) : '',
@@ -61,7 +59,11 @@ final class LetterService
         ];
     }
 
-    /** Remplace les {{variables}} ; les valeurs sont échappées pour le HTML. @param array<string, string> $vars */
+    /**
+     * Remplace les {{variables}} ; les valeurs sont échappées pour le HTML.
+     *
+     * @param array<string, string> $vars
+     */
     public function render(string $body, array $vars): string
     {
         return (string) preg_replace_callback('/\{\{\s*([a-z_]+)\s*\}\}/', fn ($m) => \array_key_exists($m[1], $vars) ? htmlspecialchars($vars[$m[1]], \ENT_QUOTES) : $m[0], $body);
@@ -101,16 +103,12 @@ final class LetterService
 
     public function sanitize(string $html): string
     {
-        $config = (new HtmlSanitizerConfig())
-            ->allowElement('p')->allowElement('br')->allowElement('strong')->allowElement('em')->allowElement('u')
-            ->allowElement('ul')->allowElement('ol')->allowElement('li')->allowElement('span', ['data-variable']);
-
-        return (new HtmlSanitizer($config))->sanitize($html);
+        return Html::clean($html);
     }
 
     public function pdf(Letter $letter): string
     {
-        $profile = $this->em->getRepository(Profile::class)->findOneBy([]);
+        $profile = $this->em->getRepository(Profile::class)->findOneBy([]) ?? new Profile();
         $html = $this->twig->render('letter/pdf.html.twig', ['letter' => $letter, 'application' => $letter->application, 'profile' => $profile]);
         $options = new Options();
         $options->setIsRemoteEnabled(false);
@@ -126,7 +124,7 @@ final class LetterService
 
     public function filename(Letter $letter): string
     {
-        $company = (new AsciiSlugger())->slug($letter->application->company?->name ?? 'Entreprise')->toString();
+        $company = (new AsciiSlugger())->slug($letter->application->company->name ?? 'Entreprise')->toString();
 
         return \sprintf('LM_Deloustal_%s_%s.pdf', $company, $letter->updatedAt->format('Y-m-d'));
     }

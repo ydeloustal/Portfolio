@@ -15,10 +15,10 @@ use App\Service\MessageService;
 use App\Service\TokenService;
 use App\Service\UploadService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 
 /** API JSON de l'admin (session + jeton CSRF). Toute la logique est dans les services. */
@@ -84,7 +84,7 @@ final class ApiController extends AbstractController
     {
         $res = new Response($csv->export());
         $res->headers->set('Content-Type', 'text/csv; charset=UTF-8');
-        $res->headers->set('Content-Disposition', ResponseHeaderBag::makeDisposition('attachment', 'candidatures-'.date('Y-m-d').'.csv'));
+        $res->headers->set('Content-Disposition', HeaderUtils::makeDisposition('attachment', 'candidatures-'.date('Y-m-d').'.csv'));
 
         return $res;
     }
@@ -162,7 +162,7 @@ final class ApiController extends AbstractController
 
         return new Response($this->letters->pdf($letter), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => ResponseHeaderBag::makeDisposition('inline', $this->letters->filename($letter)),
+            'Content-Disposition' => HeaderUtils::makeDisposition('inline', $this->letters->filename($letter)),
         ]);
     }
 
@@ -206,8 +206,7 @@ final class ApiController extends AbstractController
     #[Route('/{resource}', methods: ['GET'], requirements: ['resource' => '[a-z_]+'])]
     public function list(string $resource, Request $request): JsonResponse
     {
-        $filters = $request->query->all();
-        unset($filters['limit'], $filters['offset']);
+        $filters = array_filter($request->query->all(), fn ($v, $k) => \is_scalar($v) && !\in_array($k, ['limit', 'offset'], true), \ARRAY_FILTER_USE_BOTH);
 
         return $this->json($this->crud->list($resource, $filters, $request->query->getInt('limit', 200), $request->query->getInt('offset')));
     }

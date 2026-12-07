@@ -5,9 +5,9 @@ namespace App\Controller;
 use App\Entity\Letter;
 use App\Service\LetterService;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -25,7 +25,7 @@ final class LetterShareController
 
         return new Response($letters->pdf($letter), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => ResponseHeaderBag::makeDisposition('inline', $letters->filename($letter)),
+            'Content-Disposition' => HeaderUtils::makeDisposition('inline', $letters->filename($letter)),
             'X-Robots-Tag' => 'noindex',
             'Cache-Control' => 'private, no-store',
         ]);
