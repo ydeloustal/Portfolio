@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {% set site_title = (profile.name ?: 'Portfolio') ~ (profile.headline ? ' — ' ~ profile.headline : '') %}
 <title>{% block title %}{{ site_title }}{% endblock %}</title>
 <meta name="description" content="{% block description %}{{ profile.seoDescription }}{% endblock %}">
@@ -12,6 +12,7 @@
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="preload" href="{{ asset('fonts/Syne-700.woff2') }}" as="font" type="font/woff2" crossorigin>
 <script>(function(){try{var t=localStorage.getItem('theme')}catch(e){}t=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t})()</script>
+<link rel="stylesheet" href="{{ asset('styles/app.css') }}">
 {% block stylesheets %}{% endblock %}
 {% block javascripts %}{{ importmap('app') }}{% endblock %}
 </head>
@@ -20,8 +21,8 @@
 {{ include('site/_icons.html.twig') }}
 <div class="top">
   <div class="wrap">
-    <a class="crumb" href="{{ path('home') }}#apercu" style="text-decoration:none">
-      <img src="/favicon.png" alt="" width="32" height="32">
+    <a class="crumb" href="{{ path('home') }}#apercu">
+      <img class="logo" src="/favicon.png" alt="" width="32" height="27">
       <span><b style="color:var(--fg)">{{ profile.handle }}</b> / portfolio</span>
     </a>
     <div class="right">
@@ -30,7 +31,7 @@
       </button>
       {% if profile.cvPath %}
       <a class="btn btn-green" href="{{ profile.cvPath }}">
-        <svg class="oc" aria-hidden="true"><use href="#o-download"/></svg><span class="btn-label">Télécharger le CV</span><span class="sr-only">CV en PDF</span>
+        <svg class="oc" aria-hidden="true"><use href="#o-download"/></svg><span class="btn-label">Télécharger le CV</span><span class="btn-label-short" aria-hidden="true">CV</span><span class="sr-only">(PDF)</span>
       </a>
       {% endif %}
     </div>

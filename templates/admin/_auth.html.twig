@@ -1,11 +1,12 @@
 {% extends 'admin/_layout.html.twig' %}
 {% block head %}
+<link rel="stylesheet" href="{{ asset('styles/app.css') }}">
 {{ importmap('app') }}
 <style>
   .auth{min-height:100vh;display:grid;place-items:center;padding:24px}
   .auth-box{width:100%;max-width:340px}
   .auth-box h1{font-size:24px;font-weight:300;text-align:center;color:var(--fg);margin:16px 0}
-  .auth-box img{margin:0 auto;width:48px;height:48px;border-radius:50%}
+  .auth-box img{margin:0 auto;width:48px;height:auto}
   .auth-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;display:grid;gap:14px}
   .auth-card form{padding:0;display:grid;gap:14px;grid-template-columns:1fr}
   .auth-card .btn{width:100%}

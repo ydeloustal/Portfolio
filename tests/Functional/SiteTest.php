@@ -24,6 +24,16 @@ final class SiteTest extends AppTestCase
         self::assertSelectorExists('link[rel="canonical"]');
     }
 
+    public function testFrontendAssetsAreCspCompatible(): void
+    {
+        $this->client->request('GET', '/');
+        $html = (string) $this->client->getResponse()->getContent();
+        // La CSP de production (script-src 'self') bloque les modules « data: » : tout le JS tomberait.
+        self::assertStringNotContainsString('data:application/javascript', $html);
+        self::assertSelectorExists('link[rel="stylesheet"][href^="/assets/styles/app-"]');
+        self::assertSelectorExists('nav[aria-label="Sections"] a[href="#contact"]');
+    }
+
     public function testSeoAndLegacyRoutes(): void
     {
         $this->client->request('GET', '/sitemap.xml');
