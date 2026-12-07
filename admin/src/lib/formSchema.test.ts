@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { buildSchema, toFormValues, toPayload } from './formSchema';
+import type { FieldDef } from './types';
+
+const fields: Record<string, FieldDef> = {
+  title: { type: 'string', label: 'Titre', required: true },
+  url: { type: 'url', label: 'URL' },
+  pinned: { type: 'bool', label: 'Épinglé' },
+  tags: { type: 'tags', label: 'Tags' },
+  company: { type: 'relation', label: 'Entreprise', resource: 'companies' },
+  status: { type: 'choice', label: 'Statut', choices: { sent: 'Envoyée', to_apply: 'À postuler' } },
+  updatedAt: { type: 'datetime', label: 'Modifié', readonly: true },
+};
+
+describe('buildSchema', () => {
+  it('refuse un titre vide et une URL invalide', () => {
+    const r = buildSchema(fields).safeParse({ title: ' ', url: 'pas-une-url', pinned: false, tags: [], company: '', status: 'sent' });
+    expect(r.success).toBe(false);
+    const paths = r.success ? [] : r.error.issues.map((i) => i.path[0]);
+    expect(paths).toContain('title');
+    expect(paths).toContain('url');
+  });
+
+  it('accepte une URL vide', () => {
+    const r = buildSchema(fields).safeParse({ title: 'Projet', url: '', pinned: true, tags: ['vue'], company: 3, status: 'sent' });
+    expect(r.success).toBe(true);
+  });
+});
+
+describe('toFormValues / toPayload', () => {
+  it('convertit les relations en identifiant et ignore les champs en lecture seule', () => {
+    const values = toFormValues(fields, { id: 1, title: 'A', url: null, company: { id: 7, label: 'ACME' }, updatedAt: '2026-01-01' });
+    expect(values.company).toBe(7);
+    expect(values.url).toBe('');
+    expect(values.status).toBe('sent');
+    const payload = toPayload(fields, { ...values, company: '' });
+    expect(payload.company).toBeNull();
+    expect(payload.url).toBeNull();
+    expect('updatedAt' in payload).toBe(false);
+  });
+});
