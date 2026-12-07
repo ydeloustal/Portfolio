@@ -1,0 +1,24 @@
+parameters:
+    app.followup_first_days: 7
+    app.followup_next_days: 14
+    app.upload_dir: '%kernel.project_dir%/public/uploads'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            string $projectDir: '%kernel.project_dir%'
+            string $uploadDir: '%app.upload_dir%'
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    # Markdown du README : HTML brut échappé, liens dangereux (javascript:) refusés.
+    twig.markdown.league_common_mark_converter:
+        class: League\CommonMark\CommonMarkConverter
+        arguments: [{ html_input: escape, allow_unsafe_links: false }]

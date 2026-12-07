@@ -1,0 +1,21 @@
+framework:
+    secret: '%env(APP_SECRET)%'
+    session:
+        cookie_secure: auto
+        cookie_samesite: lax
+        cookie_httponly: true
+        name: PF_SESSID
+    rate_limiter:
+        contact:
+            policy: sliding_window
+            limit: 3
+            interval: '10 minutes'
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file
+        rate_limiter:
+            contact:
+                policy: no_limit
