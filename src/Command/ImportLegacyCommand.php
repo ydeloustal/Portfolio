@@ -5,7 +5,6 @@ namespace App\Command;
 use App\Service\Actor;
 use App\Service\CrudService;
 use App\Service\UploadService;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -19,7 +18,6 @@ final class ImportLegacyCommand extends Command
     public function __construct(
         private readonly CrudService $crud,
         private readonly UploadService $uploads,
-        private readonly EntityManagerInterface $em,
         private readonly Actor $actor,
         private readonly string $projectDir,
     ) {

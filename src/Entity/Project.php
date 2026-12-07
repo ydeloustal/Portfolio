@@ -37,7 +37,11 @@ class Project
     #[Assert\All([new Assert\Type('string'), new Assert\Length(max: 40)])]
     public array $technologies = [];
 
-    /** Langages affichés avec une pastille de couleur (Vue, PHP, JavaScript…). @var list<string> */
+    /**
+     * Langages affichés avec une pastille de couleur (Vue, PHP, JavaScript…).
+     *
+     * @var list<string>
+     */
     #[ORM\Column(type: 'json')]
     #[Assert\All([new Assert\Type('string'), new Assert\Length(max: 40)])]
     public array $languages = [];

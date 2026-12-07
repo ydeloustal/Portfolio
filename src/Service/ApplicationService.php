@@ -101,7 +101,11 @@ final class ApplicationService
         return $this->em->getRepository(ApplicationEvent::class)->findBy(['application' => $app], ['occurredAt' => 'DESC', 'id' => 'DESC']);
     }
 
-    /** Candidatures ouvertes dont la relance est due à la date donnée (ou en retard). @return list<Application> */
+    /**
+     * Candidatures ouvertes dont la relance est due à la date donnée (ou en retard).
+     *
+     * @return list<Application>
+     */
     public function dueFollowUps(?\DateTimeImmutable $on = null): array
     {
         $on ??= new \DateTimeImmutable('today');

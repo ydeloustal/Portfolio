@@ -57,9 +57,17 @@ final class ToolRegistry
             'upsert_project' => ['description' => 'Crée un projet (sans id) ou modifie un projet existant (avec id).', 'input' => $id + ['fields' => $this->fieldsSchema('projects')], 'required' => ['fields'], 'write' => true,
                 'run' => $upsert('projects')],
             'delete_project' => ['description' => 'Supprime un projet.', 'input' => $id, 'required' => ['id'], 'write' => true,
-                'run' => function (array $a) use ($c) { $c->delete('projects', $c->find('projects', (int) $a['id'])); return ['ok' => true]; }],
+                'run' => function (array $a) use ($c) {
+                    $c->delete('projects', $c->find('projects', (int) $a['id']));
+
+                    return ['ok' => true];
+                }],
             'reorder_projects' => ['description' => 'Réordonne les projets : liste complète des identifiants dans le nouvel ordre.', 'input' => ['ids' => ['type' => 'array', 'items' => ['type' => 'integer']]], 'required' => ['ids'], 'write' => true,
-                'run' => function (array $a) use ($c) { $c->reorder('projects', array_map('intval', (array) $a['ids'])); return ['ok' => true]; }],
+                'run' => function (array $a) use ($c) {
+                    $c->reorder('projects', array_map('intval', (array) $a['ids']));
+
+                    return ['ok' => true];
+                }],
             'upsert_skill' => ['description' => 'Crée ou modifie une compétence (catégorie + nom).', 'input' => $id + ['fields' => $this->fieldsSchema('skills')], 'required' => ['fields'], 'write' => true,
                 'run' => $upsert('skills')],
             'upsert_timeline_item' => ['description' => 'Crée ou modifie une étape du parcours.', 'input' => $id + ['fields' => $this->fieldsSchema('timeline')], 'required' => ['fields'], 'write' => true,
@@ -162,7 +170,11 @@ final class ToolRegistry
         ];
     }
 
-    /** Schéma JSON des champs modifiables d'une ressource. @return array<string, mixed> */
+    /**
+     * Schéma JSON des champs modifiables d'une ressource.
+     *
+     * @return array<string, mixed>
+     */
     public function fieldsSchema(string $resource): array
     {
         $props = [];

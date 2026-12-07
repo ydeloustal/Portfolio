@@ -11,7 +11,11 @@ final class AuditLogger
     {
     }
 
-    /** Ajoute une entrée au journal. Elle est enregistrée au prochain flush. @param array<string, mixed> $changes */
+    /**
+     * Ajoute une entrée au journal. Elle est enregistrée au prochain flush.
+     *
+     * @param array<string, mixed> $changes
+     */
     public function log(string $action, string $resource, ?int $id, array $changes = []): void
     {
         $this->em->persist(new AuditLog($this->actor->name(), $action, $resource, $id, $changes));

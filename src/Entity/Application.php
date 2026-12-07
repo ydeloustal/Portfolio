@@ -128,7 +128,7 @@ class Application
 
     public function label(): string
     {
-        return trim(($this->company?->name ?? 'Sans entreprise').' — '.$this->jobTitle);
+        return trim(($this->company->name ?? 'Sans entreprise').' — '.$this->jobTitle);
     }
 
     /** @return list<string> */

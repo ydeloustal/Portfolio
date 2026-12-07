@@ -32,7 +32,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
 
     public function getUserIdentifier(): string
     {
-        return $this->email !== '' ? $this->email : 'admin';
+        return '' !== $this->email ? $this->email : 'admin';
     }
 
     public function getRoles(): array

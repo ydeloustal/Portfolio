@@ -46,7 +46,7 @@ final class ApiTokenAuthenticator extends AbstractAuthenticator implements Authe
         return null;
     }
 
-    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
+    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
     {
         return $this->unauthorized($exception->getMessageKey());
     }

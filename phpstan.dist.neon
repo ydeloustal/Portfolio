@@ -1,0 +1,16 @@
+includes:
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - src
+    ignoreErrors:
+        # Accès générique aux entités décrites dans ResourceRegistry (propriétés publiques typées).
+        -
+            identifier: property.notFound
+            paths: [src/Service/CrudService.php, src/Service/CsvService.php]
+        -
+            message: '#Unable to resolve the template type T#'
+            path: src/Service/CrudService.php

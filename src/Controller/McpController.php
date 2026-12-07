@@ -61,7 +61,11 @@ final class McpController extends AbstractController
         return new Response('', 405, ['Allow' => 'POST']);
     }
 
-    /** @param array<string, mixed> $msg @return array<string, mixed>|null */
+    /**
+     * @param array<string, mixed> $msg
+     *
+     * @return array<string, mixed>|null
+     */
     private function dispatch(array $msg, bool $canWrite): ?array
     {
         $id = $msg['id'] ?? null;

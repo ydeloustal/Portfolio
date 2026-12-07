@@ -42,7 +42,7 @@ final class CsvService
             throw new ValidationFailed(['file' => 'Fichier vide.']);
         }
         $sep = substr_count($lines[0], ';') >= substr_count($lines[0], ',') ? ';' : ',';
-        $head = array_map(fn ($h) => mb_strtolower(trim($h)), str_getcsv(array_shift($lines), $sep, '"', ''));
+        $head = array_map(fn ($h) => mb_strtolower(trim((string) $h)), str_getcsv(array_shift($lines), $sep, '"', ''));
         $created = 0;
         $errors = [];
         foreach ($lines as $i => $line) {
@@ -62,7 +62,7 @@ final class CsvService
                     'notes' => $row['notes'] ?? null,
                 ], fn ($v) => null !== $v && '' !== $v);
                 if (!empty($row['entreprise'])) {
-                    $company = $this->em->getRepository(Company::class)->findOneBy(['name' => trim($row['entreprise'])]);
+                    $company = $this->em->getRepository(Company::class)->findOneBy(['name' => trim((string) $row['entreprise'])]);
                     if (!$company) {
                         $company = $this->crud->create('companies', ['name' => $row['entreprise']]);
                     }
