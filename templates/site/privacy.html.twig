@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+{% block title %}Confidentialité — {{ profile.name }}{% endblock %}
+{% block description %}Politique de confidentialité du portfolio de {{ profile.name }} : données collectées, durée de conservation et droits RGPD.{% endblock %}
+{% block canonical %}{{ url('privacy') }}{% endblock %}
+{% block body %}
+<main id="main" class="wrap page">
+  <h1>Politique de confidentialité</h1>
+  <p class="lead">Conforme au Règlement général sur la protection des données (UE 2016/679). Dernière mise à jour : décembre 2026.</p>
+
+  <h2>1. Responsable du traitement</h2>
+  <p>{{ profile.name }}, développeur web — <a href="mailto:{{ profile.email }}">{{ profile.email }}</a>. Site : <a href="{{ url('home') }}">{{ url('home')|trim('/', 'right') }}</a>.</p>
+
+  <h2>2. Données collectées</h2>
+  <p>Le site ne collecte que les données que vous transmettez volontairement par le formulaire de contact :</p>
+  <table>
+    <thead><tr><th>Champ</th><th>Usage</th><th>Obligatoire</th></tr></thead>
+    <tbody>
+      <tr><td>Nom</td><td>Savoir à qui je réponds</td><td>Oui</td></tr>
+      <tr><td>Email</td><td>Vous répondre</td><td>Oui</td></tr>
+      <tr><td>Message</td><td>Traiter votre demande</td><td>Oui</td></tr>
+    </tbody>
+  </table>
+  <p>Aucune donnée n'est collectée automatiquement à des fins de mesure d'audience : pas de traceur, pas d'outil d'analyse tiers, pas de publicité. Les polices sont hébergées sur ce serveur, aucune requête n'est envoyée à un service tiers lors de la visite.</p>
+
+  <h2>3. Finalité et base légale</h2>
+  <p>Vos données servent uniquement à répondre à votre message (base légale : intérêt légitime, article 6.1.f du RGPD). Elles ne sont jamais utilisées pour de la prospection commerciale, du profilage ou une décision automatisée.</p>
+
+  <h2>4. Stockage et durée de conservation</h2>
+  <ul>
+    <li>Les messages sont enregistrés dans la base de données du site, hébergée en France, et transmis par email au responsable du traitement.</li>
+    <li>Ils sont conservés <strong>3 ans</strong> au plus après le dernier échange, puis supprimés, ou plus tôt sur simple demande.</li>
+    <li>Les journaux techniques du serveur (adresse IP, date, page demandée) sont conservés au plus 12 mois pour la sécurité du site.</li>
+  </ul>
+
+  <h2>5. Destinataires</h2>
+  <p>Seul {{ profile.name }} accède à vos messages. Le prestataire d'envoi d'email intervient uniquement pour l'acheminement technique. Aucune donnée n'est vendue, louée ni cédée, et aucun transfert hors de l'Union européenne n'est effectué.</p>
+
+  <h2>6. Cookies</h2>
+  <p>Le site public ne dépose aucun cookie de mesure d'audience. Un cookie de session strictement nécessaire peut être créé lors de l'envoi du formulaire (protection contre les envois frauduleux). Votre choix de thème clair ou sombre est mémorisé dans votre navigateur (stockage local), sans être transmis.</p>
+
+  <h2>7. Vos droits</h2>
+  <p>Vous disposez des droits d'accès, de rectification, d'effacement, de limitation, de portabilité et d'opposition (articles 15 à 22 du RGPD). Pour les exercer, écrivez à <a href="mailto:{{ profile.email }}">{{ profile.email }}</a>. Réponse sous un mois.</p>
+
+  <h2>8. Sécurité</h2>
+  <p>Le site est servi exclusivement en HTTPS. L'espace d'administration est protégé par mot de passe, double authentification et limitation des tentatives de connexion.</p>
+
+  <h2>9. Réclamation</h2>
+  <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL : <a href="https://www.cnil.fr/fr/plaintes">cnil.fr/fr/plaintes</a>.</p>
+
+  <p style="margin-top:32px"><a class="btn" href="{{ path('home') }}">← Retour au portfolio</a></p>
+</main>
+{% endblock %}

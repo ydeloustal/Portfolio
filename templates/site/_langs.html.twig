@@ -1,0 +1,1 @@
+<div class="langs">{% for l in p.languages %}<span class="lang"><i class="{{ l|lang_class }}"></i>{{ l }}</span>{% endfor %}{% if p.date %}<span>{{ p.date|date('Y') }}</span>{% endif %}</div>
