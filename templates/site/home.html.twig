@@ -1,0 +1,151 @@
+{% extends 'base.html.twig' %}
+
+{% block meta %}
+<meta property="og:type" content="profile">
+<meta property="og:title" content="{{ site_title }}">
+<meta property="og:description" content="{{ profile.seoDescription }}">
+<meta property="og:url" content="{{ url('home') }}">
+<meta property="og:locale" content="fr_FR">
+{% if profile.photoPath %}<meta property="og:image" content="{{ app.request.schemeAndHttpHost ~ profile.photoPath }}">{% endif %}
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{{ {
+  '@context': 'https://schema.org', '@type': 'Person',
+  name: profile.name, jobTitle: profile.headline, url: url('home'), email: 'mailto:' ~ profile.email,
+  image: profile.photoPath ? app.request.schemeAndHttpHost ~ profile.photoPath : null,
+  address: {'@type': 'PostalAddress', addressLocality: profile.city|split(',')|first, addressCountry: 'FR'},
+  sameAs: [profile.githubUrl, profile.linkedinUrl]|filter(v => v)
+}|json_encode(constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_HEX_TAG'))|raw }}</script>
+{% endblock %}
+
+{% block body %}
+<div class="tabs" data-controller="tabs">
+  <div class="wrap">
+    <a class="mini" href="#apercu" aria-hidden="true" tabindex="-1">{% if profile.photoPath %}<img src="{{ profile.photoPath }}" alt="" width="32" height="32">{% endif %}<b>{{ profile.handle }}</b></a>
+    <nav aria-label="Sections">
+      <a href="#apercu" aria-current="true" data-tabs-target="link"><svg class="oc" aria-hidden="true"><use href="#o-book"/></svg>Aperçu</a>
+      <a href="#projets" data-tabs-target="link"><svg class="oc" aria-hidden="true"><use href="#o-repo"/></svg>Projets <span class="count">{{ projects|length }}</span></a>
+      <a href="#competences" data-tabs-target="link"><svg class="oc" aria-hidden="true"><use href="#o-code"/></svg>Compétences</a>
+      <a href="#parcours" data-tabs-target="link"><svg class="oc" aria-hidden="true"><use href="#o-person"/></svg>Parcours</a>
+      <a href="#contact" data-tabs-target="link"><svg class="oc" aria-hidden="true"><use href="#o-mail"/></svg>Contact</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap layout">
+  <aside class="profile" aria-label="Profil">
+    {% if profile.photoPath %}<img class="avatar" src="{{ profile.photoPath }}" alt="Photo de {{ profile.name }}" width="296" height="296" fetchpriority="high">{% endif %}
+    <div class="who">
+      <h1>{{ profile.name }}</h1>
+      <div class="handle">{{ profile.handle }}</div>
+    </div>
+    <div class="rest">
+      <p class="bio">{{ profile.bio }}</p>
+      <a class="btn" href="#contact">Me contacter</a>
+      {% if profile.status %}<div class="status"><i aria-hidden="true"></i>{{ profile.status }}</div>{% endif %}
+      <ul class="meta">
+        {% if profile.city %}<li><svg class="oc" aria-hidden="true"><use href="#o-pin"/></svg>{{ profile.city }}</li>{% endif %}
+        {% if profile.email %}<li><svg class="oc" aria-hidden="true"><use href="#o-mail"/></svg><a href="mailto:{{ profile.email }}">{{ profile.email }}</a></li>{% endif %}
+        {% if profile.githubUrl %}<li><svg class="oc" aria-hidden="true"><use href="#o-github"/></svg><a href="{{ profile.githubUrl }}">{{ profile.githubUrl|replace({'https://': '', 'www.': ''}) }}</a></li>{% endif %}
+        {% if profile.linkedinUrl %}<li><svg class="oc" aria-hidden="true"><use href="#o-link"/></svg><a href="{{ profile.linkedinUrl }}">LinkedIn</a></li>{% endif %}
+        {% if profile.cvPath %}<li><svg class="oc" aria-hidden="true"><use href="#o-download"/></svg><a href="{{ profile.cvPath }}">CV (PDF)</a></li>{% endif %}
+      </ul>
+      <div class="facts">
+        <span><b>{{ projects|length }}</b> projets</span>
+        {% if profile.yearsExperience %}<span><b>{{ profile.yearsExperience }}</b> ans d'expérience</span>{% endif %}
+        {% if profile.technologiesCount %}<span><b>{{ profile.technologiesCount }}</b> technos</span>{% endif %}
+      </div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <section id="apercu" aria-label="Présentation">
+      <article class="readme">
+        <header><svg class="oc" aria-hidden="true"><use href="#o-book"/></svg>{{ profile.handle }} / README.md</header>
+        <div class="md">{{ profile.readme|markdown_to_html }}</div>
+      </article>
+    </section>
+
+    <section id="projets" aria-labelledby="h-projets" data-controller="filter">
+      {% if pinned %}
+      <div class="h"><h2 id="h-projets">Projets épinglés</h2><small>SAÉ et projets personnels</small></div>
+      <ul class="pins">
+        {% for p in pinned %}
+        <li class="repo">
+          <div class="shot">{% if p.image %}<img src="{{ p.image }}" alt="Aperçu de {{ p.title }}" loading="lazy" decoding="async" width="460" height="230">{% endif %}</div>
+          <div class="in">
+            <div class="name"><svg class="oc" aria-hidden="true"><use href="#o-repo"/></svg>{% if p.mainUrl %}<a href="{{ p.mainUrl }}">{{ p.slug }}</a>{% else %}<b>{{ p.slug }}</b>{% endif %}{% if p.label %}<span class="label">{{ p.label }}</span>{% endif %}</div>
+            <p>{{ p.summary }}</p>
+            {{ include('site/_langs.html.twig', {p: p}) }}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <div class="h" style="margin-top:32px"><h2 id="h-all">{% if not pinned %}<span id="h-projets"></span>{% endif %}Tous les projets</h2></div>
+      <div class="toolbar" role="search">
+        <label class="sr-only" for="q">Rechercher un projet</label>
+        <input id="q" type="search" placeholder="Rechercher un projet…" autocomplete="off" data-filter-target="query" data-action="input->filter#apply">
+        <label class="sr-only" for="lang">Filtrer par langage</label>
+        <select id="lang" data-filter-target="lang" data-action="change->filter#apply">
+          <option value="">Langage : tous</option>
+          {% for l in languages %}<option>{{ l }}</option>{% endfor %}
+        </select>
+      </div>
+      <p class="results" aria-live="polite" data-filter-target="results"><b>{{ projects|length }}</b> projet{{ projects|length > 1 ? 's' }}</p>
+      <ul class="list" aria-labelledby="h-all">
+        {% for p in projects %}
+        <li data-filter-target="row" data-langs="{{ p.languages|join('|') }}">
+          <div class="row">{% if p.mainUrl %}<a href="{{ p.mainUrl }}">{{ p.slug }}</a>{% else %}<b>{{ p.slug }}</b>{% endif %}{% if p.label %}<span class="label">{{ p.label }}</span>{% endif %}</div>
+          <p>{{ p.summary }}</p>
+          {{ include('site/_langs.html.twig', {p: p}) }}
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="empty" hidden data-filter-target="empty">Aucun projet ne correspond à cette recherche.</p>
+    </section>
+
+    {% if skills %}
+    <section id="competences" aria-labelledby="h-comp">
+      <div class="h"><h2 id="h-comp">Compétences</h2></div>
+      <dl class="skills">
+        {% for category, names in skills %}
+        <div><dt>{{ category }}</dt><dd>{% for n in names %}<span class="topic">{{ n }}</span>{% endfor %}</dd></div>
+        {% endfor %}
+      </dl>
+    </section>
+    {% endif %}
+
+    {% if timeline %}
+    <section id="parcours" aria-labelledby="h-parcours">
+      <div class="h"><h2 id="h-parcours">Parcours</h2></div>
+      <ol class="tl">
+        {% for t in timeline %}
+        <li{% if t.current %} class="now"{% endif %}><span class="dot"><svg class="oc" aria-hidden="true"><use href="#{{ t.current ? 'o-dot' : 'o-book' }}"/></svg></span><div><h3>{{ t.title }}{% if t.period %} <span>{{ t.period }}</span>{% endif %}</h3><p>{{ t.description }}</p></div></li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+
+    <section id="contact" aria-labelledby="h-contact">
+      <div class="h"><h2 id="h-contact">Contact</h2>{% if profile.email %}<small>ou directement à <a href="mailto:{{ profile.email }}">{{ profile.email }}</a></small>{% endif %}</div>
+      <div class="comment">
+        <img src="/favicon.png" alt="" width="40" height="40">
+        <div class="box">
+          <div class="box-h"><span>Nouveau message</span></div>
+          <form action="{{ path('contact') }}" method="post" novalidate data-controller="contact" data-action="contact#submit">
+            <input type="hidden" name="_token" value="{{ csrf_token('contact') }}" data-controller="csrf-protection">
+            <div class="hp" aria-hidden="true"><label for="f-web">Ne pas remplir</label><input id="f-web" name="website" tabindex="-1" autocomplete="off"></div>
+            <div class="f"><label for="f-name">Nom</label><input id="f-name" name="name" autocomplete="name" required maxlength="120" aria-describedby="e-name"><span class="err" id="e-name">Indiquez votre nom.</span></div>
+            <div class="f"><label for="f-mail">Email</label><input id="f-mail" name="email" type="email" autocomplete="email" required maxlength="180" aria-describedby="e-mail"><span class="err" id="e-mail">Adresse email invalide.</span></div>
+            <div class="f full"><label for="f-msg">Message</label><textarea id="f-msg" name="message" required maxlength="5000" placeholder="Entreprise, poste, rythme de l'alternance…" aria-describedby="e-msg"></textarea><span class="err" id="e-msg">Le message est vide.</span></div>
+            <p class="form-error" role="alert" data-contact-target="error"></p>
+            <div class="form-foot"><span>Réponse par email. <a href="{{ path('privacy') }}">Données personnelles</a></span><button class="btn btn-green" type="submit" data-contact-target="button">Envoyer</button></div>
+            {% for msg in app.flashes('contact') %}<p class="ok" data-show role="status">{{ msg }}</p>{% endfor %}
+            <p class="ok" role="status" data-contact-target="ok">Message envoyé, merci ! Je vous réponds rapidement.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+{% endblock %}

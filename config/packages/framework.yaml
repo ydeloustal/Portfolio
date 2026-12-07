@@ -1,0 +1,26 @@
+framework:
+    secret: '%env(APP_SECRET)%'
+    session:
+        handler_id: session.handler.native_file
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
+        gc_probability: 1
+        cookie_lifetime: 0
+        gc_maxlifetime: 14400
+        cookie_secure: auto
+        cookie_samesite: lax
+        cookie_httponly: true
+        name: PF_SESSID
+    rate_limiter:
+        contact:
+            policy: sliding_window
+            limit: 3
+            interval: '10 minutes'
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file
+        rate_limiter:
+            contact:
+                policy: no_limit
