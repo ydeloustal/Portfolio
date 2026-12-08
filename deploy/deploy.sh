@@ -48,9 +48,11 @@ sudo chgrp -R www-data "$R" && sudo chmod -R g+rX,o-rwx "$R"
 sudo chmod 2775 var
 c() { sudo -u www-data php -d memory_limit=256M bin/console --env=prod --no-interaction "$@"; }
 c cache:clear
+# Migrations avant le contrôle : la nouvelle release lit déjà les nouvelles colonnes. Elles doivent rester
+# compatibles avec la release encore active (ajouts de colonnes avec valeur par défaut, pas de suppression).
+c doctrine:migrations:migrate --allow-no-migration
 # Contrôle avant bascule : la page d'accueil doit répondre 200 avec cette release
 sudo -u www-data php -r 'require "vendor/autoload.php"; (new Symfony\Component\Dotenv\Dotenv())->bootEnv(".env"); $k = new App\Kernel("prod", false); $s = $k->handle(Symfony\Component\HttpFoundation\Request::create("https://ydeloustal.fr/"))->getStatusCode(); echo "Accueil : $s\n"; exit($s === 200 ? 0 : 1);'
-c doctrine:migrations:migrate --allow-no-migration
 ln -sfn "$R" "$APP/current.tmp" && mv -Tf "$APP/current.tmp" "$APP/current"
 # Garde les 3 dernières releases
 ls -1dt "$APP"/releases/* | tail -n +4 | xargs -r sudo rm -rf
