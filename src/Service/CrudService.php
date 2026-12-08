@@ -198,7 +198,9 @@ final class CrudService
         $errors = [];
         $previousStatus = $o instanceof Application ? $o->status : null;
         foreach ($data as $name => $value) {
-            if ('id' === $name || \in_array($name, ['statusLabel', 'label'], true)) {
+            // « statusLabel » et « label » sont calculés pour les candidatures : on les ignore
+            // seulement s'ils ne sont pas de vrais champs (le projet a une vraie étiquette « label »).
+            if ('id' === $name || (!isset($def['fields'][$name]) && \in_array($name, ['statusLabel', 'label'], true))) {
                 continue;
             }
             $f = $def['fields'][$name] ?? null;
