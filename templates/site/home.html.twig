@@ -146,7 +146,7 @@
 </section>
 
 <section id="contact" aria-labelledby="h-contact">
-  <div class="sh"><div><h2 id="h-contact">Contact</h2><p>Une alternance à proposer ? Quelques lignes suffisent.</p></div></div>
+  <div class="sh"><div><h2 id="h-contact">Contact</h2><p>Un stage à proposer ? Quelques lignes suffisent.</p></div></div>
   <div class="contact">
     <div class="g list">
       {% if profile.email %}<a class="row" href="mailto:{{ profile.email }}"><span class="ic" aria-hidden="true"><svg class="oc"><use href="#o-mail"/></svg></span><div><b>Email</b><span>{{ profile.email }}</span></div></a>{% endif %}
@@ -160,7 +160,7 @@
         <div class="hp" aria-hidden="true"><label for="f-web">Ne pas remplir</label><input id="f-web" name="website" tabindex="-1" autocomplete="off"></div>
         <div class="f"><label for="f-name">Nom</label><input id="f-name" name="name" autocomplete="name" required maxlength="120" aria-describedby="e-name"><span class="err" id="e-name">Indiquez votre nom.</span></div>
         <div class="f"><label for="f-mail">Email</label><input id="f-mail" name="email" type="email" autocomplete="email" required maxlength="180" aria-describedby="e-mail"><span class="err" id="e-mail">Adresse email invalide.</span></div>
-        <div class="f full"><label for="f-msg">Message</label><textarea id="f-msg" name="message" required maxlength="5000" placeholder="L'entreprise, le poste, le rythme de l'alternance…" aria-describedby="e-msg"></textarea><span class="err" id="e-msg">Le message est vide.</span></div>
+        <div class="f full"><label for="f-msg">Message</label><textarea id="f-msg" name="message" required maxlength="5000" placeholder="L'entreprise, le poste, les dates du stage…" aria-describedby="e-msg"></textarea><span class="err" id="e-msg">Le message est vide.</span></div>
         <p class="form-error" role="alert" data-contact-target="error"></p>
         <div class="form-foot"><span>Réponse par email. <a href="{{ path('privacy') }}">Données personnelles</a></span><button class="btn p" type="submit" data-contact-target="button">Envoyer</button></div>
         {% for msg in app.flashes('contact') %}<p class="ok" data-show role="status">{{ msg }}</p>{% endfor %}

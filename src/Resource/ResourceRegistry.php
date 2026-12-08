@@ -26,7 +26,7 @@ final class ResourceRegistry
                     'handle' => ['type' => 'string', 'label' => 'Pseudo', 'required' => true],
                     'headline' => ['type' => 'string', 'label' => 'Titre (SEO)'],
                     'bio' => ['type' => 'text', 'label' => 'Bio courte'],
-                    'status' => ['type' => 'string', 'label' => 'Statut', 'help' => 'Ex. « Recherche une alternance ». Vide = masqué.'],
+                    'status' => ['type' => 'string', 'label' => 'Statut', 'help' => 'Ex. « Recherche un stage ». Vide = masqué.'],
                     'city' => ['type' => 'string', 'label' => 'Ville'],
                     'email' => ['type' => 'email', 'label' => 'Email public'],
                     'phone' => ['type' => 'string', 'label' => 'Téléphone (lettres uniquement)'],
