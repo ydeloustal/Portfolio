@@ -85,7 +85,7 @@ final class McpController extends AbstractController
                     'protocolVersion' => \in_array($asked, self::VERSIONS, true) ? $asked : self::VERSIONS[0],
                     'capabilities' => ['tools' => ['listChanged' => false]],
                     'serverInfo' => ['name' => 'ydeloustal-portfolio', 'title' => 'Portfolio & candidatures', 'version' => '1.0.0'],
-                    'instructions' => 'Gère le portfolio public (profil, projets, compétences, parcours), le suivi des candidatures de stage/alternance et les lettres de motivation. Les dates sont au format AAAA-MM-JJ.',
+                    'instructions' => 'Gère le portfolio public (profil, projets, compétences, parcours), le suivi des candidatures de stage/alternance et les lettres de motivation. Pour une image ou un PDF, utilisez upload_file (base64, 2 Mo max). Les dates sont au format AAAA-MM-JJ.',
                 ]);
             case 'ping':
                 return $ok(new \stdClass());

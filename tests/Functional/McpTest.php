@@ -44,4 +44,29 @@ final class McpTest extends AppTestCase
         $res = $this->rpc($read, 'tools/call', ['name' => 'list_applications', 'arguments' => []]);
         self::assertSame(1, json_decode($res['result']['content'][0]['text'], true)['total']);
     }
+
+    public function testProjectLabelAndImageUpload(): void
+    {
+        [, $write] = static::getContainer()->get(TokenService::class)->create('écriture', 'write');
+        $call = fn (string $name, array $args) => $this->rpc($write, 'tools/call', ['name' => $name, 'arguments' => $args])['result'];
+
+        $res = $call('upsert_project', ['fields' => ['title' => 'Test', 'slug' => 'test', 'summary' => 'Résumé', 'label' => 'SAÉ 401']]);
+        self::assertFalse($res['isError'], $res['content'][0]['text']);
+        $project = json_decode($res['content'][0]['text'], true);
+        self::assertSame('SAÉ 401', $project['label']);
+
+        // PNG 1×1 transparent
+        $png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+        $res = $call('upload_file', ['data' => 'data:image/png;base64,'.$png, 'filename' => 'Cover Test.png', 'attach_to' => 'project_image', 'id' => $project['id']]);
+        self::assertFalse($res['isError'], $res['content'][0]['text']);
+        $out = json_decode($res['content'][0]['text'], true);
+        self::assertMatchesRegularExpression('#^/uploads/cover-test-[0-9a-f]{8}\.png$#', $out['path']);
+        self::assertSame($out['path'], $out['projects']['image']);
+        $file = static::getContainer()->getParameter('app.upload_dir').substr($out['path'], 8);
+        self::assertFileExists($file);
+        unlink($file);
+
+        $res = $call('upload_file', ['data' => base64_encode('<?php echo 1;'), 'filename' => 'x.png']);
+        self::assertTrue($res['isError'], 'Un faux fichier image doit être refusé');
+    }
 }

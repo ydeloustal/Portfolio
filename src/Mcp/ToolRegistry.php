@@ -12,6 +12,7 @@ use App\Service\ApplicationService;
 use App\Service\CrudService;
 use App\Service\LetterService;
 use App\Service\MessageService;
+use App\Service\UploadService;
 use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -27,6 +28,7 @@ final class ToolRegistry
         private readonly ApplicationService $applications,
         private readonly LetterService $letters,
         private readonly MessageService $messages,
+        private readonly UploadService $uploads,
         private readonly UrlGeneratorInterface $urls,
         private readonly UriSigner $signer,
     ) {
@@ -44,6 +46,19 @@ final class ToolRegistry
             return $c->normalize($res, $o);
         };
 
+        $list = fn (string $res) => fn () => $c->list($res)['items'];
+        $delete = fn (string $res) => function (array $a) use ($c, $res) {
+            $c->delete($res, $c->find($res, (int) $a['id']));
+
+            return ['ok' => true];
+        };
+        $reorder = fn (string $res) => function (array $a) use ($c, $res) {
+            $c->reorder($res, array_map('intval', (array) $a['ids']));
+
+            return ['ok' => true];
+        };
+        $ids = ['ids' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Liste complète des identifiants dans le nouvel ordre']];
+
         return [
             'get_profile' => ['description' => 'Lit le profil public (nom, bio, statut, liens, README…).', 'input' => [], 'write' => false,
                 'run' => fn () => $c->normalize('profile', $c->singleton('profile'))],
@@ -56,22 +71,24 @@ final class ToolRegistry
                 'run' => fn () => $c->list('projects')['items']],
             'upsert_project' => ['description' => 'Crée un projet (sans id) ou modifie un projet existant (avec id).', 'input' => $id + ['fields' => $this->fieldsSchema('projects')], 'required' => ['fields'], 'write' => true,
                 'run' => $upsert('projects')],
-            'delete_project' => ['description' => 'Supprime un projet.', 'input' => $id, 'required' => ['id'], 'write' => true,
-                'run' => function (array $a) use ($c) {
-                    $c->delete('projects', $c->find('projects', (int) $a['id']));
-
-                    return ['ok' => true];
-                }],
-            'reorder_projects' => ['description' => 'Réordonne les projets : liste complète des identifiants dans le nouvel ordre.', 'input' => ['ids' => ['type' => 'array', 'items' => ['type' => 'integer']]], 'required' => ['ids'], 'write' => true,
-                'run' => function (array $a) use ($c) {
-                    $c->reorder('projects', array_map('intval', (array) $a['ids']));
-
-                    return ['ok' => true];
-                }],
+            'delete_project' => ['description' => 'Supprime un projet.', 'input' => $id, 'required' => ['id'], 'write' => true, 'run' => $delete('projects')],
+            'reorder_projects' => ['description' => 'Réordonne les projets.', 'input' => $ids, 'required' => ['ids'], 'write' => true, 'run' => $reorder('projects')],
+            'upload_file' => ['description' => 'Envoie une image (jpg, png, webp, gif) ou un PDF de 2 Mo max, encodé en base64, et renvoie son chemin public (/uploads/…). Avec attach_to, le fichier est aussi posé directement : project_image (avec id du projet), profile_photo ou profile_cv.', 'input' => [
+                'data' => ['type' => 'string', 'description' => 'Contenu du fichier en base64 (préfixe data:…;base64, accepté)'],
+                'filename' => ['type' => 'string', 'description' => 'Nom d\'origine, ex. cover-troco.webp (sert à nommer le fichier)'],
+                'attach_to' => ['type' => 'string', 'enum' => ['project_image', 'profile_photo', 'profile_cv']],
+                'id' => ['type' => 'integer', 'description' => 'Id du projet, pour attach_to = project_image']], 'required' => ['data', 'filename'], 'write' => true,
+                'run' => fn (array $a) => $this->upload($a)],
+            'list_skills' => ['description' => 'Liste les compétences.', 'input' => [], 'write' => false, 'run' => $list('skills')],
             'upsert_skill' => ['description' => 'Crée ou modifie une compétence (catégorie + nom).', 'input' => $id + ['fields' => $this->fieldsSchema('skills')], 'required' => ['fields'], 'write' => true,
                 'run' => $upsert('skills')],
+            'delete_skill' => ['description' => 'Supprime une compétence.', 'input' => $id, 'required' => ['id'], 'write' => true, 'run' => $delete('skills')],
+            'reorder_skills' => ['description' => 'Réordonne les compétences.', 'input' => $ids, 'required' => ['ids'], 'write' => true, 'run' => $reorder('skills')],
+            'list_timeline' => ['description' => 'Liste les étapes du parcours.', 'input' => [], 'write' => false, 'run' => $list('timeline')],
             'upsert_timeline_item' => ['description' => 'Crée ou modifie une étape du parcours.', 'input' => $id + ['fields' => $this->fieldsSchema('timeline')], 'required' => ['fields'], 'write' => true,
                 'run' => $upsert('timeline')],
+            'delete_timeline_item' => ['description' => 'Supprime une étape du parcours.', 'input' => $id, 'required' => ['id'], 'write' => true, 'run' => $delete('timeline')],
+            'reorder_timeline' => ['description' => 'Réordonne les étapes du parcours.', 'input' => $ids, 'required' => ['ids'], 'write' => true, 'run' => $reorder('timeline')],
 
             'list_applications' => ['description' => 'Liste les candidatures (filtre optionnel par statut, type ou texte).', 'input' => [
                 'status' => ['type' => 'string', 'enum' => array_keys(Application::STATUSES)], 'type' => ['type' => 'string', 'enum' => array_keys(Application::TYPES)], 'q' => ['type' => 'string', 'description' => 'Recherche texte']], 'write' => false,
@@ -107,10 +124,16 @@ final class ToolRegistry
             'application_stats' => ['description' => 'Statistiques : envoyées, taux de réponse, en attente, relances dues, entretiens à venir.', 'input' => [], 'write' => false,
                 'run' => fn () => $this->applications->stats()],
 
+            'delete_application' => ['description' => 'Supprime une candidature.', 'input' => $id, 'required' => ['id'], 'write' => true, 'run' => $delete('applications')],
+
+            'list_companies' => ['description' => 'Liste les entreprises.', 'input' => [], 'write' => false, 'run' => $list('companies')],
             'upsert_company' => ['description' => 'Crée ou modifie une entreprise (nom, adresse, ville, site).', 'input' => $id + ['fields' => $this->fieldsSchema('companies')], 'required' => ['fields'], 'write' => true,
                 'run' => $upsert('companies')],
             'upsert_contact' => ['description' => 'Crée ou modifie un contact (fields.company = id de l\'entreprise).', 'input' => $id + ['fields' => $this->fieldsSchema('contacts')], 'required' => ['fields'], 'write' => true,
                 'run' => $upsert('contacts')],
+            'list_contacts' => ['description' => 'Liste les contacts.', 'input' => [], 'write' => false, 'run' => $list('contacts')],
+            'delete_company' => ['description' => 'Supprime une entreprise.', 'input' => $id, 'required' => ['id'], 'write' => true, 'run' => $delete('companies')],
+            'delete_contact' => ['description' => 'Supprime un contact.', 'input' => $id, 'required' => ['id'], 'write' => true, 'run' => $delete('contacts')],
 
             'list_letter_templates' => ['description' => 'Liste les modèles de lettre de motivation.', 'input' => [], 'write' => false,
                 'run' => fn () => $c->list('letter_templates')['items']],
@@ -155,7 +178,50 @@ final class ToolRegistry
 
                     return $c->normalize('messages', $m);
                 }],
+            'archive_message' => ['description' => 'Archive un message (ou le désarchive avec archived=false).', 'input' => $id + ['archived' => ['type' => 'boolean']], 'required' => ['id'], 'write' => true,
+                'run' => fn (array $a) => $c->normalize('messages', $c->update('messages', $c->find('messages', (int) $a['id']), ['archived' => (bool) ($a['archived'] ?? true)]))],
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $a
+     *
+     * @return array<string, mixed>
+     */
+    private function upload(array $a): array
+    {
+        $attach = (string) ($a['attach_to'] ?? '');
+        $data = (string) $a['data'];
+        if (str_starts_with($data, 'data:') && false !== $comma = strpos($data, ',')) {
+            $data = substr($data, $comma + 1);
+        }
+        $bytes = base64_decode(preg_replace('/\s+/', '', $data) ?? '', true);
+        if (false === $bytes || '' === $bytes) {
+            throw new ValidationFailed(['data' => 'Base64 invalide.']);
+        }
+        if ('project_image' === $attach && empty($a['id'])) {
+            throw new ValidationFailed(['id' => 'Id du projet obligatoire avec project_image.']);
+        }
+        [$resource, $field, $kind] = match ($attach) {
+            'project_image' => ['projects', 'image', 'image'],
+            'profile_photo' => ['profile', 'photoPath', 'image'],
+            'profile_cv' => ['profile', 'cvPath', 'pdf'],
+            '' => [null, null, str_starts_with($bytes, '%PDF') ? 'pdf' : 'image'],
+            default => throw new ValidationFailed(['attach_to' => 'Cible inconnue.']),
+        };
+        // Vérifie le projet avant d'écrire le fichier, pour ne pas laisser d'orphelin.
+        $target = match ($resource) {
+            'projects' => $this->crud->find('projects', (int) $a['id']),
+            'profile' => $this->crud->singleton('profile'),
+            default => null,
+        };
+        $path = $this->uploads->storeBytes($bytes, (string) $a['filename'], $kind);
+        $out = ['path' => $path];
+        if (null !== $target) {
+            $out[$resource] = $this->crud->normalize($resource, $this->crud->update($resource, $target, [$field => $path]));
+        }
+
+        return $out;
     }
 
     /** @return array<string, mixed> */

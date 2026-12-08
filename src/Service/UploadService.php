@@ -21,20 +21,41 @@ final class UploadService
     /** @return string chemin public, ex. /uploads/projets-ab12cd.png */
     public function store(UploadedFile $file, string $kind): string
     {
-        $rule = self::RULES[$kind] ?? throw new ValidationFailed(['kind' => 'Type de fichier inconnu.']);
         if (!$file->isValid()) {
             throw new ValidationFailed(['file' => 'Envoi échoué : '.$file->getErrorMessage()]);
         }
-        $mime = (string) $file->getMimeType();
-        $ext = $rule['mimes'][$mime] ?? throw new ValidationFailed(['file' => 'Format refusé ('.$mime.').']);
-        if ($file->getSize() > $rule['max']) {
-            throw new ValidationFailed(['file' => \sprintf('Fichier trop lourd (max %d Mo).', $rule['max'] / 1_000_000)]);
-        }
-        $base = (new AsciiSlugger())->slug(pathinfo($file->getClientOriginalName(), \PATHINFO_FILENAME))->lower()->truncate(40)->toString() ?: 'fichier';
-        $name = $base.'-'.bin2hex(random_bytes(4)).'.'.$ext;
+        $name = $this->name($file->getClientOriginalName(), (string) $file->getMimeType(), (int) $file->getSize(), $kind);
         $file->move($this->uploadDir, $name);
 
         return '/uploads/'.$name;
+    }
+
+    /**
+     * Enregistre un fichier reçu en mémoire (outil MCP). Mêmes règles que l'envoi depuis l'admin :
+     * le type est lu dans le contenu, jamais déduit du nom.
+     */
+    public function storeBytes(string $bytes, string $filename, string $kind): string
+    {
+        $mime = (string) (new \finfo(\FILEINFO_MIME_TYPE))->buffer($bytes);
+        $name = $this->name($filename, $mime, \strlen($bytes), $kind);
+        if (!is_dir($this->uploadDir)) {
+            mkdir($this->uploadDir, 0775, true);
+        }
+        file_put_contents($this->uploadDir.'/'.$name, $bytes);
+
+        return '/uploads/'.$name;
+    }
+
+    private function name(string $original, string $mime, int $size, string $kind): string
+    {
+        $rule = self::RULES[$kind] ?? throw new ValidationFailed(['kind' => 'Type de fichier inconnu.']);
+        $ext = $rule['mimes'][$mime] ?? throw new ValidationFailed(['file' => 'Format refusé ('.$mime.').']);
+        if ($size > $rule['max']) {
+            throw new ValidationFailed(['file' => \sprintf('Fichier trop lourd (max %d Mo).', $rule['max'] / 1_000_000)]);
+        }
+        $base = (new AsciiSlugger())->slug(pathinfo($original, \PATHINFO_FILENAME))->lower()->truncate(40)->toString() ?: 'fichier';
+
+        return $base.'-'.bin2hex(random_bytes(4)).'.'.$ext;
     }
 
     /** Copie un fichier local (import) dans le dossier public. */
