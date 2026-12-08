@@ -69,4 +69,24 @@ final class McpTest extends AppTestCase
         $res = $call('upload_file', ['data' => base64_encode('<?php echo 1;'), 'filename' => 'x.png']);
         self::assertTrue($res['isError'], 'Un faux fichier image doit être refusé');
     }
+
+    public function testProjectKindAndColor(): void
+    {
+        [, $write] = static::getContainer()->get(TokenService::class)->create('écriture', 'write');
+        $tools = array_column($this->rpc($write, 'tools/list')['result']['tools'], null, 'name');
+        $fields = $tools['upsert_project']['inputSchema']['properties']['fields']['properties'];
+        self::assertSame(['web', 'mobile', 'interactive', 'terminal'], $fields['kind']['enum']);
+        self::assertSame('^(#[0-9a-fA-F]{6})?$', $fields['color']['pattern']);
+        self::assertArrayHasKey('previewNote', $fields);
+        self::assertArrayHasKey('intro', $tools['update_profile']['inputSchema']['properties']['fields']['properties']);
+
+        $call = fn (array $fields) => $this->rpc($write, 'tools/call', ['name' => 'upsert_project', 'arguments' => ['fields' => $fields]])['result'];
+        $res = $call(['title' => 'Calc', 'slug' => 'calc', 'summary' => 'Terminal', 'kind' => 'terminal', 'color' => '#306593', 'previewNote' => 'Tapez un nombre.']);
+        self::assertFalse($res['isError'], $res['content'][0]['text']);
+        $project = json_decode($res['content'][0]['text'], true);
+        self::assertSame(['terminal', '#306593', 'Tapez un nombre.'], [$project['kind'], $project['color'], $project['previewNote']]);
+
+        self::assertTrue($call(['title' => 'X', 'slug' => 'x', 'summary' => 'X', 'color' => 'vert'])['isError'], 'Couleur hors format refusée');
+        self::assertTrue($call(['title' => 'Y', 'slug' => 'y', 'summary' => 'Y', 'kind' => 'jeu'])['isError'], 'Type inconnu refusé');
+    }
 }

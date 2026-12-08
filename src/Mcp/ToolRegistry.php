@@ -60,16 +60,16 @@ final class ToolRegistry
         $ids = ['ids' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Liste complète des identifiants dans le nouvel ordre']];
 
         return [
-            'get_profile' => ['description' => 'Lit le profil public (nom, bio, statut, liens, README…).', 'input' => [], 'write' => false,
+            'get_profile' => ['description' => 'Lit le profil public : accroche (intro, grand titre de l\'accueil), présentation (bio), statut, période et domaine de stage recherchés (searchPeriod, searchField), liens, CV…', 'input' => [], 'write' => false,
                 'run' => fn () => $c->normalize('profile', $c->singleton('profile'))],
-            'update_profile' => ['description' => 'Modifie des champs du profil public.', 'input' => ['fields' => $this->fieldsSchema('profile')], 'required' => ['fields'], 'write' => true,
+            'update_profile' => ['description' => 'Modifie des champs du profil public. intro : une ou deux phrases, la première (jusqu\'au premier point) s\'affiche en noir, la suite en gris.', 'input' => ['fields' => $this->fieldsSchema('profile')], 'required' => ['fields'], 'write' => true,
                 'run' => fn (array $a) => $c->normalize('profile', $c->update('profile', $c->singleton('profile'), (array) $a['fields']))],
-            'update_readme' => ['description' => 'Remplace le README (markdown) affiché en haut du portfolio.', 'input' => ['readme' => ['type' => 'string']], 'required' => ['readme'], 'write' => true,
+            'update_readme' => ['description' => 'Remplace le README (markdown) du profil. Il n\'est plus affiché sur le site public : l\'accueil utilise intro et bio.', 'input' => ['readme' => ['type' => 'string']], 'required' => ['readme'], 'write' => true,
                 'run' => fn (array $a) => $c->normalize('profile', $c->update('profile', $c->singleton('profile'), ['readme' => (string) $a['readme']]))],
 
             'list_projects' => ['description' => 'Liste les projets du portfolio (publiés ou non), dans l\'ordre d\'affichage.', 'input' => [], 'write' => false,
                 'run' => fn () => $c->list('projects')['items']],
-            'upsert_project' => ['description' => 'Crée un projet (sans id) ou modifie un projet existant (avec id).', 'input' => $id + ['fields' => $this->fieldsSchema('projects')], 'required' => ['fields'], 'write' => true,
+            'upsert_project' => ['description' => 'Crée un projet (sans id) ou modifie un projet existant (avec id). kind choisit le repère et l\'aperçu de la fenêtre du projet (web ou interactive : le site demoUrl dans un cadre ; mobile ou terminal : un émulateur s\'il existe pour ce slug, sinon la capture) ; color teinte la vignette, la fenêtre et la page du projet ; previewNote est une phrase d\'aide sous l\'aperçu. Les projets épinglés (pinned) forment la grille principale, les autres la rangée du dessous.', 'input' => $id + ['fields' => $this->fieldsSchema('projects')], 'required' => ['fields'], 'write' => true,
                 'run' => $upsert('projects')],
             'delete_project' => ['description' => 'Supprime un projet.', 'input' => $id, 'required' => ['id'], 'write' => true, 'run' => $delete('projects')],
             'reorder_projects' => ['description' => 'Réordonne les projets.', 'input' => $ids, 'required' => ['ids'], 'write' => true, 'run' => $reorder('projects')],
@@ -80,12 +80,12 @@ final class ToolRegistry
                 'id' => ['type' => 'integer', 'description' => 'Id du projet, pour attach_to = project_image']], 'required' => ['data', 'filename'], 'write' => true,
                 'run' => fn (array $a) => $this->upload($a)],
             'list_skills' => ['description' => 'Liste les compétences.', 'input' => [], 'write' => false, 'run' => $list('skills')],
-            'upsert_skill' => ['description' => 'Crée ou modifie une compétence (catégorie + nom).', 'input' => $id + ['fields' => $this->fieldsSchema('skills')], 'required' => ['fields'], 'write' => true,
+            'upsert_skill' => ['description' => 'Crée ou modifie une compétence (catégorie + nom). Le site regroupe les compétences par catégorie, dans l\'ordre des positions ; catégories actuelles : « Interface web et mobile », « Serveur, API et données », « Outils du quotidien », « Jeu, 3D et design ». name est un identifiant en minuscules (vuejs, api-platform…), affiché sous son nom usuel.', 'input' => $id + ['fields' => $this->fieldsSchema('skills')], 'required' => ['fields'], 'write' => true,
                 'run' => $upsert('skills')],
             'delete_skill' => ['description' => 'Supprime une compétence.', 'input' => $id, 'required' => ['id'], 'write' => true, 'run' => $delete('skills')],
             'reorder_skills' => ['description' => 'Réordonne les compétences.', 'input' => $ids, 'required' => ['ids'], 'write' => true, 'run' => $reorder('skills')],
             'list_timeline' => ['description' => 'Liste les étapes du parcours.', 'input' => [], 'write' => false, 'run' => $list('timeline')],
-            'upsert_timeline_item' => ['description' => 'Crée ou modifie une étape du parcours.', 'input' => $id + ['fields' => $this->fieldsSchema('timeline')], 'required' => ['fields'], 'write' => true,
+            'upsert_timeline_item' => ['description' => 'Crée ou modifie une étape du parcours. current = true met l\'étape en avant (point orange, mention « En cours »).', 'input' => $id + ['fields' => $this->fieldsSchema('timeline')], 'required' => ['fields'], 'write' => true,
                 'run' => $upsert('timeline')],
             'delete_timeline_item' => ['description' => 'Supprime une étape du parcours.', 'input' => $id, 'required' => ['id'], 'write' => true, 'run' => $delete('timeline')],
             'reorder_timeline' => ['description' => 'Réordonne les étapes du parcours.', 'input' => $ids, 'required' => ['ids'], 'write' => true, 'run' => $reorder('timeline')],
@@ -257,6 +257,7 @@ final class ToolRegistry
                 'choice' => ['type' => 'string', 'enum' => array_map('strval', array_keys($f['choices']))],
                 'relation' => ['type' => ['integer', 'null'], 'description' => 'id ('.$f['resource'].')'],
                 'json' => ['type' => 'object'],
+                'color' => ['type' => 'string', 'pattern' => '^(#[0-9a-fA-F]{6})?$', 'description' => '#rrggbb, vide = gris neutre.'],
                 default => ['type' => ['string', 'null']],
             };
             $s['description'] = trim(($s['description'] ?? '').' '.$f['label'].(isset($f['help']) ? ' — '.$f['help'] : ''));

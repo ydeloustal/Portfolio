@@ -24,12 +24,27 @@ class Profile
     #[Assert\Length(max: 120)]
     public string $headline = '';
 
+    /** Accroche de l'accueil : la première phrase en noir, la suite en gris. */
+    #[ORM\Column(length: 200, options: ['default' => ''])]
+    #[Assert\Length(max: 200)]
+    public string $intro = '';
+
     #[ORM\Column(type: 'text')]
     public string $bio = '';
 
     #[ORM\Column(length: 120)]
     #[Assert\Length(max: 120)]
     public string $status = '';
+
+    /** Période du stage recherché, affichée sous le statut (ex. « 13 avril → 2 août 2027, 16 semaines »). */
+    #[ORM\Column(length: 120, options: ['default' => ''])]
+    #[Assert\Length(max: 120)]
+    public string $searchPeriod = '';
+
+    /** Domaines visés pour le stage. */
+    #[ORM\Column(length: 160, options: ['default' => ''])]
+    #[Assert\Length(max: 160)]
+    public string $searchField = '';
 
     #[ORM\Column(length: 120)]
     public string $city = '';

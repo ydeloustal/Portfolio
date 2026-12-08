@@ -10,7 +10,7 @@ use App\Entity;
  * Sert à la fois à l'API (/api), à l'admin React (formulaires générés depuis /api/_schema)
  * et aux outils MCP : un champ est décrit une fois, au même endroit.
  *
- * Types : string, text, markdown, html, email, url, int, bool, date, tags, choice, relation, file.
+ * Types : string, text, markdown, html, email, url, int, bool, date, tags, choice, relation, file, color.
  */
 final class ResourceRegistry
 {
@@ -25,14 +25,17 @@ final class ResourceRegistry
                     'name' => ['type' => 'string', 'label' => 'Nom', 'required' => true],
                     'handle' => ['type' => 'string', 'label' => 'Pseudo', 'required' => true],
                     'headline' => ['type' => 'string', 'label' => 'Titre (SEO)'],
-                    'bio' => ['type' => 'text', 'label' => 'Bio courte'],
+                    'intro' => ['type' => 'string', 'label' => 'Accroche', 'help' => "Grand titre de l'accueil : la première phrase s'affiche en noir, la suite en gris."],
+                    'bio' => ['type' => 'text', 'label' => 'Présentation', 'help' => "Paragraphe sous l'accroche."],
                     'status' => ['type' => 'string', 'label' => 'Statut', 'help' => 'Ex. « Recherche un stage ». Vide = masqué.'],
+                    'searchPeriod' => ['type' => 'string', 'label' => 'Période recherchée', 'help' => 'Sous le statut, ex. « 13 avril → 2 août 2027, 16 semaines ».'],
+                    'searchField' => ['type' => 'string', 'label' => 'Domaine recherché', 'help' => 'Ex. « Web, mobile, back-end, full stack ou jeu vidéo ».'],
                     'city' => ['type' => 'string', 'label' => 'Ville'],
                     'email' => ['type' => 'email', 'label' => 'Email public'],
                     'phone' => ['type' => 'string', 'label' => 'Téléphone (lettres uniquement)'],
                     'githubUrl' => ['type' => 'url', 'label' => 'GitHub'],
                     'linkedinUrl' => ['type' => 'url', 'label' => 'LinkedIn'],
-                    'readme' => ['type' => 'markdown', 'label' => 'README'],
+                    'readme' => ['type' => 'markdown', 'label' => 'README', 'help' => "N'est plus affiché sur le site public (l'accueil utilise l'accroche et la présentation)."],
                     'photoPath' => ['type' => 'file', 'label' => 'Photo', 'accept' => 'image'],
                     'cvPath' => ['type' => 'file', 'label' => 'CV (PDF)', 'accept' => 'pdf'],
                     'yearsExperience' => ['type' => 'int', 'label' => "Années d'expérience"],
@@ -47,13 +50,16 @@ final class ResourceRegistry
                     'title' => ['type' => 'string', 'label' => 'Titre', 'required' => true, 'list' => true],
                     'slug' => ['type' => 'string', 'label' => 'Slug', 'required' => true, 'help' => 'Nom affiché façon dépôt : minuscules et tirets.', 'list' => true],
                     'label' => ['type' => 'string', 'label' => 'Étiquette', 'help' => 'SAÉ 401, Perso…', 'list' => true],
+                    'kind' => ['type' => 'choice', 'label' => 'Type', 'choices' => Entity\Project::KINDS, 'list' => true, 'help' => "Choisit l'aperçu de la fenêtre : site dans un cadre, téléphone ou terminal."],
+                    'color' => ['type' => 'color', 'label' => 'Couleur', 'help' => 'Teinte de la vignette, de la fenêtre et de la page du projet.'],
                     'summary' => ['type' => 'text', 'label' => 'Description courte', 'required' => true],
                     'description' => ['type' => 'markdown', 'label' => 'Description longue'],
                     'image' => ['type' => 'file', 'label' => 'Image', 'accept' => 'image'],
                     'languages' => ['type' => 'tags', 'label' => 'Langages', 'help' => 'Vue, PHP, JavaScript, Python, React Native, HTML, Twig…'],
                     'technologies' => ['type' => 'tags', 'label' => 'Technologies'],
                     'date' => ['type' => 'date', 'label' => 'Date', 'list' => true],
-                    'demoUrl' => ['type' => 'url', 'label' => 'URL de démo'],
+                    'demoUrl' => ['type' => 'url', 'label' => 'URL de démo', 'help' => "Pour un site web ou une expérience interactive, chargée dans l'aperçu."],
+                    'previewNote' => ['type' => 'string', 'label' => "Aide sous l'aperçu", 'help' => 'Ex. « Tapez next puis Entrée pour commencer. »'],
                     'repoUrl' => ['type' => 'url', 'label' => 'URL du dépôt'],
                     'pinned' => ['type' => 'bool', 'label' => 'Épinglé', 'list' => true],
                     'published' => ['type' => 'bool', 'label' => 'Publié', 'list' => true],
@@ -64,7 +70,7 @@ final class ResourceRegistry
                 'class' => Entity\Skill::class, 'label' => 'Compétences', 'singular' => 'compétence',
                 'order' => ['position' => 'ASC', 'id' => 'ASC'], 'title' => 'name', 'sortable' => true,
                 'fields' => [
-                    'category' => ['type' => 'string', 'label' => 'Catégorie', 'required' => true, 'list' => true],
+                    'category' => ['type' => 'string', 'label' => 'Catégorie', 'required' => true, 'list' => true, 'help' => "Les compétences d'une même catégorie forment un groupe, dans l'ordre de la liste."],
                     'name' => ['type' => 'string', 'label' => 'Nom', 'required' => true, 'list' => true],
                     'position' => ['type' => 'int', 'label' => 'Ordre'],
                 ],
