@@ -38,7 +38,7 @@ final class PasswordResetTest extends AppTestCase
         $token = $links->create($user);
 
         self::assertNull($links->verify($links->create($user, time() - PasswordResetLink::TTL - 1)), 'Lien expiré');
-        self::assertNull($links->verify(substr($token, 0, -1).'0'), 'Signature modifiée');
+        self::assertNull($links->verify(substr($token, 0, -1).('0' === substr($token, -1) ? '1' : '0')), 'Signature modifiée');
 
         $crawler = $this->client->request('GET', '/admin/login/reset/'.$token);
         $this->client->submit($crawler->selectButton('Enregistrer')->form(['password' => 'trop-court', 'confirm' => 'trop-court']));
