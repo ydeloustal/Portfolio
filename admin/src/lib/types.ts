@@ -1,6 +1,6 @@
 export type FieldType =
   | 'string' | 'text' | 'markdown' | 'html' | 'email' | 'url' | 'int' | 'bool'
-  | 'date' | 'datetime' | 'tags' | 'choice' | 'relation' | 'file' | 'json';
+  | 'date' | 'datetime' | 'tags' | 'choice' | 'relation' | 'file' | 'json' | 'color';
 
 export interface FieldDef {
   type: FieldType;

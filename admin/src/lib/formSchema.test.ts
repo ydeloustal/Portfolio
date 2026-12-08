@@ -25,6 +25,14 @@ describe('buildSchema', () => {
     const r = buildSchema(fields).safeParse({ title: 'Projet', url: '', pinned: true, tags: ['vue'], company: 3, status: 'sent' });
     expect(r.success).toBe(true);
   });
+
+  it('accepte une couleur #rrggbb ou vide, refuse le reste', () => {
+    const schema = buildSchema({ color: { type: 'color', label: 'Couleur' } });
+    expect(schema.safeParse({ color: '#2fb55a' }).success).toBe(true);
+    expect(schema.safeParse({ color: '' }).success).toBe(true);
+    expect(schema.safeParse({ color: 'vert' }).success).toBe(false);
+    expect(schema.safeParse({ color: '#2fb' }).success).toBe(false);
+  });
 });
 
 describe('toFormValues / toPayload', () => {

@@ -25,47 +25,46 @@ final class SiteController extends AbstractController
     }
 
     #[Route('/', name: 'home', methods: ['GET'])]
-    public function home(): Response
+    public function home(Request $request): Response
     {
-        $projects = $this->em->getRepository(Project::class)->findBy(['published' => true], ['position' => 'ASC', 'id' => 'ASC']);
+        $projects = $this->publishedProjects();
         $skills = [];
         foreach ($this->em->getRepository(Skill::class)->findBy([], ['position' => 'ASC', 'id' => 'ASC']) as $s) {
             $skills[$s->category][] = $s->name;
         }
-        $languages = [];
-        foreach ($projects as $p) {
-            foreach ($p->languages as $l) {
-                $languages[$l] = true;
-            }
-        }
-        ksort($languages);
-
-        $timeline = $this->em->getRepository(TimelineItem::class)->findBy([], ['position' => 'ASC', 'id' => 'ASC']);
-        // Frise des années du widget « Parcours » : de la première année citée jusqu'à aujourd'hui (4 au plus).
-        $now = (int) date('Y');
-        $first = $now;
-        foreach ($timeline as $t) {
-            if (preg_match_all('/\b(19|20)\d{2}\b/', $t->period.' '.$t->title, $m)) {
-                $first = min($first, ...array_map('intval', $m[0]));
-            }
-        }
-        $featured = null;
-        foreach ($projects as $p) {
-            if ($p->pinned && $p->image) {
-                $featured = $p;
-                break;
-            }
-        }
+        $pinned = array_values(array_filter($projects, static fn (Project $p) => $p->pinned));
+        $minor = array_values(array_filter($projects, static fn (Project $p) => !$p->pinned));
 
         $response = $this->render('site/home.html.twig', [
             'profile' => $this->profile(),
-            'projects' => $projects,
-            'pinned' => array_values(array_filter($projects, fn (Project $p) => $p->pinned)),
-            'languages' => array_keys($languages),
+            'pinned' => $pinned,
+            'minor' => $minor,
             'skills' => $skills,
-            'timeline' => $timeline,
-            'years' => range(max($first, $now - 3), $now),
-            'featured' => $featured,
+            'timeline' => $this->em->getRepository(TimelineItem::class)->findBy([], ['position' => 'ASC', 'id' => 'ASC']),
+            // Données de la fenêtre de projet, dans l'ordre d'affichage (assets/controllers/project_window_controller.js)
+            'windowData' => $this->windowData([...$pinned, ...$minor], $request),
+        ]);
+        $response->setPublic()->setMaxAge(0)->setSharedMaxAge(300);
+
+        return $response;
+    }
+
+    /** Page d'un projet : la version sans JavaScript de la fenêtre, et l'adresse à partager. */
+    #[Route('/projets/{slug}', name: 'project', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], methods: ['GET'])]
+    public function project(string $slug): Response
+    {
+        $projects = $this->publishedProjects();
+        // Même ordre que l'accueil : les projets mis en avant, puis les autres.
+        usort($projects, static fn (Project $a, Project $b) => (int) $b->pinned <=> (int) $a->pinned);
+        $i = array_search($slug, array_map(static fn (Project $p) => $p->slug, $projects), true);
+        if (false === $i) {
+            throw $this->createNotFoundException();
+        }
+
+        $response = $this->render('site/project.html.twig', [
+            'profile' => $this->profile(),
+            'project' => $projects[$i],
+            'next' => \count($projects) > 1 ? $projects[($i + 1) % \count($projects)] : null,
         ]);
         $response->setPublic()->setMaxAge(0)->setSharedMaxAge(300);
 
@@ -110,7 +109,7 @@ final class SiteController extends AbstractController
     public function sitemap(): Response
     {
         $last = $this->em->createQuery('SELECT MAX(p.date) FROM '.Project::class.' p')->getSingleScalarResult();
-        $res = $this->render('site/sitemap.xml.twig', ['lastmod' => $last ? substr((string) $last, 0, 10) : null]);
+        $res = $this->render('site/sitemap.xml.twig', ['lastmod' => $last ? substr((string) $last, 0, 10) : null, 'projects' => $this->publishedProjects()]);
         $res->headers->set('Content-Type', 'application/xml; charset=UTF-8');
 
         return $res;
@@ -141,6 +140,46 @@ final class SiteController extends AbstractController
     public function legacyCv(): RedirectResponse
     {
         return $this->redirect($this->profile()->cvPath ?? '/', 301);
+    }
+
+    /** @return list<Project> */
+    private function publishedProjects(): array
+    {
+        return $this->em->getRepository(Project::class)->findBy(['published' => true], ['position' => 'ASC', 'id' => 'ASC']);
+    }
+
+    /**
+     * @param list<Project> $projects
+     *
+     * @return array{order: list<string>, p: array<string, array<string, string|null>>}
+     */
+    private function windowData(array $projects, Request $request): array
+    {
+        $tabs = ['web' => 'Aperçu', 'mobile' => 'Essayer l’app', 'interactive' => 'Jouer', 'terminal' => 'Lancer'];
+        $data = ['order' => [], 'p' => []];
+        foreach ($projects as $p) {
+            $mode = $p->previewMode();
+            $host = null !== $p->demoUrl ? (string) parse_url($p->demoUrl, \PHP_URL_HOST) : '';
+            // Le portfolio s'affiche lui-même : sur le même domaine, le cadre charge la page d'accueil locale.
+            $frame = $host === $request->getHost() ? $this->generateUrl('home') : $p->demoUrl;
+            $data['order'][] = $p->slug;
+            $data['p'][$p->slug] = [
+                'slug' => $p->slug,
+                'title' => str_replace("'", '’', $p->title),
+                'kind' => $p->kind,
+                'mode' => $mode,
+                'tab' => 'cover' === $mode ? 'Aperçu' : ($tabs[$p->kind] ?? 'Aperçu'),
+                'pc' => $p->tint(),
+                'frame' => 'frame' === $mode ? $frame : null,
+                'open' => $p->demoUrl,
+                'host' => $host,
+                'cover' => $p->image,
+                'repo' => $p->repoUrl,
+                'note' => $p->previewNote,
+            ];
+        }
+
+        return $data;
     }
 
     private function profile(): Profile

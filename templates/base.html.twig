@@ -1,3 +1,9 @@
+{#
+  Gabarit du site public. Une page peut définir, hors de ses blocs :
+  - rail : titres repris dans la barre quand ils passent dessous (accueil : les sections ; autres pages : leur titre) ;
+  - bar_base : surface sous la barre en haut de page (« bg » ou « tint ») ;
+  - nav_active : index de la section à marquer dans la navigation (-1 : aucune), au lieu de la suivre au défilement.
+#}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,30 +13,37 @@
 <title>{% block title %}{{ site_title }}{% endblock %}</title>
 <meta name="description" content="{% block description %}{{ profile.seoDescription }}{% endblock %}">
 <link rel="canonical" href="{% block canonical %}{{ url('home') }}{% endblock %}">
-<meta name="theme-color" content="#E9E9EC">
+<meta name="theme-color" content="#f1f1f3">
 {% block meta %}{% endblock %}
 <link rel="icon" href="/favicon.png" type="image/png">
+<link rel="preload" href="{{ asset('fonts/SchibstedGrotesk-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
 <script>(function(){try{var t=localStorage.getItem('theme')}catch(e){}t=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t})()</script>
 <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
-{% block stylesheets %}{% endblock %}
 {% block javascripts %}{{ importmap('app') }}{% endblock %}
 </head>
-<body data-controller="tabs">
+<body{% block body_attrs %}{% endblock %}>
+{{ include('site/_sprite.html.twig') }}
 <a class="skip" href="#main">Aller au contenu</a>
-<div class="glow" aria-hidden="true"><i></i><i></i></div>
-{{ include('site/_icons.html.twig') }}
-<header class="top">
-  <div class="bar g">
-    <a class="me" href="{{ path('home') }}">{% if profile.photoPath %}<img src="{{ profile.photoPath }}" alt="" width="40" height="40">{% endif %}{{ profile.name }}</a>
-    {% block nav %}{% endblock %}
-    <button class="ib" type="button" data-controller="theme" data-action="theme#toggle" aria-label="Changer de thème">
-      <svg class="oc i-sun" aria-hidden="true"><use href="#o-sun"/></svg><svg class="oc i-moon" aria-hidden="true"><use href="#o-moon"/></svg>
-    </button>
+{% set on_home = app.request.attributes.get('_route') == 'home' %}
+{% set bar_base = bar_base|default('bg') %}
+<header class="top" data-controller="topbar" data-base="{{ bar_base }}" data-on="{{ bar_base }}" data-crumb="0">
+  <div class="wrap bar">
+    <a class="brand" href="{{ path('home') }}"><span class="mark" aria-hidden="true"></span><span class="tslot"><span class="who">{{ profile.name }}</span><span class="crumb" aria-hidden="true"><span class="rail">{% for r in rail|default([]) %}<span>{{ r|typo }}</span>{% endfor %}</span></span></span></a>
+    <nav class="seg" aria-label="Sections"{% if nav_active is defined %} data-active="{{ nav_active }}"{% endif %}><span class="thumb" aria-hidden="true"></span>
+      {%- for id, label in {projets: 'Projets', parcours: 'Parcours', contact: 'Contact'} -%}
+        <a href="{{ on_home ? '' : path('home') }}#{{ id }}">{{ label }}</a>
+      {%- endfor -%}
+    </nav>
+    <div class="tools">
+      {%- if profile.cvPath %}<a class="pill sm" href="{{ profile.cvPath }}">CV<span class="sr"> (PDF)</span></a>{% endif -%}
+      <button class="theme" type="button" data-controller="theme" data-action="theme#toggle" aria-label="Changer de thème"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5Z" fill="currentColor"/></svg></button>
+    </div>
   </div>
 </header>
 {% block body %}{% endblock %}
-<footer>
+<footer class="{% block footer_class %}flight{% endblock %}">
   <div class="wrap"><span>© {{ 'now'|date('Y') }} {{ profile.name }}</span><a href="{{ path('privacy') }}">Confidentialité</a>{% if profile.githubUrl %}<a href="{{ profile.githubUrl }}">GitHub</a>{% endif %}{% if profile.linkedinUrl %}<a href="{{ profile.linkedinUrl }}">LinkedIn</a>{% endif %}<span>Symfony, hébergé sur mon serveur</span></div>
 </footer>
+{% block after %}{% endblock %}
 </body>
 </html>

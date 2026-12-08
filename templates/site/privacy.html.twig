@@ -2,10 +2,21 @@
 {% block title %}Confidentialité — {{ profile.name }}{% endblock %}
 {% block description %}Politique de confidentialité du portfolio de {{ profile.name }} : données collectées, durée de conservation et droits RGPD.{% endblock %}
 {% block canonical %}{{ url('privacy') }}{% endblock %}
+{% import 'site/_ui.html.twig' as ui %}
+{% set rail = ['Confidentialité'] %}
+{% set nav_active = -1 %}
 {% block body %}
-<main id="main" class="wrap page">
-  <h1>Politique de confidentialité</h1>
-  <p class="lead">Conforme au Règlement général sur la protection des données (UE 2016/679). Dernière mise à jour : décembre 2026.</p>
+{% apply typo_html %}
+<main id="main">
+<div class="phead page-head">
+  <div class="wrap">
+    <a class="pill sm back" href="{{ path('home') }}">{{ ui.icon('arrow') }}Retour au portfolio</a>
+    <h1 data-crumb="1">Politique de confidentialité</h1>
+    <p class="lead">Conforme au Règlement général sur la protection des données (UE 2016/679). Dernière mise à jour : décembre 2026.</p>
+  </div>
+</div>
+<div class="sheet" data-surface="sheet">
+<article class="wrap"><div class="doc">
 
   <h2>1. Responsable du traitement</h2>
   <p>{{ profile.name }}, développeur web — <a href="mailto:{{ profile.email }}">{{ profile.email }}</a>. Site : <a href="{{ url('home') }}">{{ url('home')|trim('/', 'right') }}</a>.</p>
@@ -21,6 +32,7 @@
     </tbody>
   </table>
   <p>Aucune donnée n'est collectée automatiquement à des fins de mesure d'audience : pas de traceur, pas d'outil d'analyse tiers, pas de publicité. Les polices sont hébergées sur ce serveur, aucune requête n'est envoyée à un service tiers lors de la visite.</p>
+  <p>Exception : l'aperçu d'un projet en ligne charge le site de ce projet dans un cadre, uniquement quand vous ouvrez cet aperçu. Ce site reçoit alors les informations habituelles d'une visite (adresse IP, navigateur).</p>
 
   <h2>3. Finalité et base légale</h2>
   <p>Vos données servent uniquement à répondre à votre message (base légale : intérêt légitime, article 6.1.f du RGPD). Elles ne sont jamais utilisées pour de la prospection commerciale, du profilage ou une décision automatisée.</p>
@@ -46,7 +58,8 @@
 
   <h2>9. Réclamation</h2>
   <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL : <a href="https://www.cnil.fr/fr/plaintes">cnil.fr/fr/plaintes</a>.</p>
-
-  <p style="margin-top:32px"><a class="btn" href="{{ path('home') }}">← Retour au portfolio</a></p>
+</div></article>
+</div>
 </main>
+{% endapply %}
 {% endblock %}

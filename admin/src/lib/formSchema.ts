@@ -29,6 +29,9 @@ export function buildSchema(fields: Record<string, FieldDef>) {
       case 'json':
         s = z.any();
         break;
+      case 'color':
+        s = z.union([z.literal(''), z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, 'Couleur au format #rrggbb.')]);
+        break;
       default:
         s = f.required ? z.string().trim().min(1, 'Champ obligatoire.') : z.string();
     }

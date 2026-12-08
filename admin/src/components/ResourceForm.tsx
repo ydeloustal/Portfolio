@@ -103,6 +103,8 @@ export function ResourceForm({ def, item, onSubmit, submitLabel = 'Enregistrer',
         return <Controller control={control} name={name} render={({ field }) => <RichText id={id} value={String(field.value ?? '')} onChange={field.onChange} variables={variables} />} />;
       case 'file':
         return <Controller control={control} name={name} render={({ field }) => <FileField id={id} accept={f.accept ?? 'image'} value={String(field.value ?? '')} onChange={field.onChange} />} />;
+      case 'color':
+        return <Controller control={control} name={name} render={({ field }) => <ColorField id={id} value={String(field.value ?? '')} onChange={field.onChange} invalid={Boolean(formState.errors[name])} />} />;
       default:
         return <input id={id} {...register(name)} {...invalid} />;
     }
@@ -116,5 +118,17 @@ function RelationSelect({ id, resource, value, onChange }: { id: string; resourc
       <option value="">—</option>
       {data?.items.map((o) => <option key={o.id} value={o.id}>{String(o.label ?? o.name ?? '#' + o.id)}</option>)}
     </select>
+  );
+}
+
+/** Couleur : nuancier du navigateur et saisie #rrggbb ; vide = gris neutre sur le site. */
+function ColorField({ id, value, onChange, invalid }: { id: string; value: string; onChange: (v: string) => void; invalid: boolean }) {
+  const valid = /^#[0-9a-fA-F]{6}$/.test(value);
+  return (
+    <div className="color-field">
+      <input type="color" aria-label="Choisir dans le nuancier" value={valid ? value : '#8a8a93'} onChange={(e) => onChange(e.target.value)} />
+      <input id={id} value={value} placeholder="#rrggbb" maxLength={7} spellCheck={false} aria-invalid={invalid} onChange={(e) => onChange(e.target.value.trim())} />
+      {value && <button type="button" className="btn btn-sm" onClick={() => onChange('')}>Aucune</button>}
+    </div>
   );
 }

@@ -1,0 +1,28 @@
+{# Petits éléments d'interface du site public. Les icônes viennent du sprite (site/_sprite.html.twig). #}
+
+{% macro icon(name, class) %}<svg class="i{{ name in ['gh', 'in'] ? ' f' }}{{ class ? ' ' ~ class }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{% endmacro %}
+
+{# Repère des couches : trois barres empilées (Interface, API, Données), allumées selon le projet ou le groupe. #}
+{% macro stk(layers, class) %}<svg class="stk{% for l in layers %} on-{{ l }}{% endfor %}{{ class ? ' ' ~ class }}" viewBox="0 0 16 16" aria-hidden="true"><rect class="ui" x="1" y="1.6" width="14" height="3.4" rx="1.7"/><rect class="api" x="1" y="6.3" width="14" height="3.4" rx="1.7"/><rect class="db" x="1" y="11" width="14" height="3.4" rx="1.7"/></svg>{% endmacro %}
+
+{# Repère du type de projet : site, application mobile, expérience interactive, programme en terminal. #}
+{% macro kmark(kind) %}<svg class="km" viewBox="0 0 16 16" aria-hidden="true">
+{%- if kind == 'mobile' -%}<rect x="4.25" y="1.25" width="7.5" height="13.5" rx="2.25"/><path d="M7 12h2"/>
+{%- elseif kind == 'interactive' -%}<path d="M1.75 8h4.5l3.5-4.25h4.5M6.25 8l3.5 4.25h4.5"/>
+{%- elseif kind == 'terminal' -%}<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2.5"/><path d="m4.75 6.25 2 1.75-2 1.75M8.5 10h2.75"/>
+{%- else -%}<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2.5"/><path d="M1.75 6.25h12.5"/>
+{%- endif -%}</svg>{% endmacro %}
+
+{% macro lang(l) %}<span class="lang {{ l|lang_class }}"><i></i>{{ l }}</span>{% endmacro %}
+
+{% macro layer_names(layers) %}{{ layers|map(l => {ui: 'Interface', api: 'API', db: 'Données'}[l])|join(', ') }}{% endmacro %}
+
+{# Liens du projet : site en ligne et code source. #}
+{% macro acts(p) %}
+{%- if p.demoUrl or p.repoUrl -%}
+<div class="acts">
+  {%- if p.demoUrl %}<a class="pill" href="{{ p.demoUrl }}" target="_blank" rel="noopener">Site en ligne{{ _self.icon('ext', 'arr') }}<span class="sr"> (nouvel onglet)</span></a>{% endif -%}
+  {%- if p.repoUrl %}<a class="pill" href="{{ p.repoUrl }}" target="_blank" rel="noopener">{{ _self.icon('gh') }}Code source<span class="sr"> (nouvel onglet)</span></a>{% endif -%}
+</div>
+{%- endif -%}
+{% endmacro %}

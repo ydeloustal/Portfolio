@@ -1,0 +1,56 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+
+{% set p = project %}
+{% set rail = [p.title|replace({"'": '’'})] %}
+{% set bar_base = 'tint' %}
+{% set nav_active = 0 %}
+
+{% block title %}{{ p.title }} — {{ profile.name }}{% endblock %}
+{% block description %}{{ p.summary }}{% endblock %}
+{% block canonical %}{{ url('project', {slug: p.slug}) }}{% endblock %}
+{% block meta %}
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{ p.title }} — {{ profile.name }}">
+<meta property="og:description" content="{{ p.summary }}">
+<meta property="og:url" content="{{ url('project', {slug: p.slug}) }}">
+<meta property="og:locale" content="fr_FR">
+{% if p.image %}<meta property="og:image" content="{{ app.request.schemeAndHttpHost ~ p.image }}">{% endif %}
+<meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+
+{% block body_attrs %} class="proj" style="--pc:{{ p.tint }}"{% endblock %}
+
+{% block body %}
+{% set ly = p.layers %}
+<main id="main">
+<div class="phead" data-surface="tint">
+  <div class="wrap">
+    <a class="pill sm back" href="{{ path('home') }}#projets">{{ ui.icon('arrow') }}Tous les projets</a>
+    <h1 data-crumb="1">{{ p.title|typo }}</h1>
+    <p class="lead">{{ p.summary|typo }}</p>
+    {{ ui.acts(p) }}
+    <dl class="facts">
+      {%- if p.date %}<div><dt>Année</dt><dd>{{ p.date|date('Y') }}</dd></div>{% endif -%}
+      {%- if ly %}<div class="ly"><dt>Couches</dt><dd>{{ ui.stk(ly) }}{{ ui.layer_names(ly) }}</dd></div>{% endif -%}
+      {%- if p.technologies %}<div><dt>Technologies</dt><dd>{{ p.technologies|join(', ') }}</dd></div>{% endif -%}
+      {%- if p.languages %}<div><dt>Langages</dt><dd>{% for l in p.languages %}{{ ui.lang(l) }}{% endfor %}</dd></div>{% endif -%}
+    </dl>
+  </div>
+</div>
+<div class="sheet" data-surface="sheet">
+  <div class="wrap">
+    {% if p.image %}<figure class="cover"><img src="{{ p.image }}" alt="Capture de {{ p.title }}" width="1280" height="800"></figure>{% endif %}
+    <article class="doc">
+      {{ p.description ? p.description|markdown_to_html|typo_html : ('<p>' ~ p.summary|typo ~ '</p>')|raw }}
+    </article>
+    {% if next %}
+    <a class="next" href="{{ path('project', {slug: next.slug}) }}" style="--pc:{{ next.tint }}">
+      <div><small>Projet suivant{{ ui.icon('arrow', 'arr') }}</small><b>{{ next.title|typo }}</b><p>{{ next.summary|typo }}</p></div>
+      {% if next.image %}<span class="shot"><img src="{{ next.image }}" alt="" width="1280" height="800" loading="lazy"></span>{% endif %}
+    </a>
+    {% endif %}
+  </div>
+</div>
+</main>
+{% endblock %}

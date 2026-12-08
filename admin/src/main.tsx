@@ -30,7 +30,7 @@ function Layout() {
     <div className="shell">
       <a className="skip" href="#main">Aller au contenu</a>
       <nav className={`side${open ? ' open' : ''}`} aria-label="Navigation de l'admin" onClick={(e) => (e.target as HTMLElement).closest('a') && setOpen(false)}>
-        <Link to="/" className="brand"><img src="/favicon.png" alt="" />Admin</Link>
+        <Link to="/" className="brand"><span className="mark" aria-hidden="true" />Admin</Link>
         {NAV.map(([title, links]) => (
           <div key={title}><h2>{title}</h2>{links.map(([to, label]) => <Link key={to} to={to} activeOptions={{ exact: to === '/' }}>{label}</Link>)}</div>
         ))}

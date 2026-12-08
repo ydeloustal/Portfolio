@@ -11,6 +11,17 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[UniqueEntity('slug')]
 class Project
 {
+    /** Type de projet : il choisit le repère de la vignette et l'aperçu de la fenêtre. */
+    public const KINDS = [
+        'web' => 'Site web',
+        'mobile' => 'Application mobile',
+        'interactive' => 'Expérience interactive',
+        'terminal' => 'Programme en terminal',
+    ];
+
+    /** Projets dont l'aperçu est reproduit en JavaScript (assets/previews/emulators.js). */
+    public const EMULATED = ['task-simulator', 'calculatrice', 'guess-the-number'];
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     public ?int $id = null;
 
@@ -56,6 +67,20 @@ class Project
     #[ORM\Column(length: 255, nullable: true)]
     #[Assert\Url(requireTld: true)]
     public ?string $repoUrl = null;
+
+    #[ORM\Column(length: 20, options: ['default' => 'web'])]
+    #[Assert\Choice(choices: ['web', 'mobile', 'interactive', 'terminal'], message: 'Type inconnu.')]
+    public string $kind = 'web';
+
+    /** Couleur du projet (#rrggbb) : teinte de la vignette, de la fenêtre et de la page. */
+    #[ORM\Column(length: 7, options: ['default' => ''])]
+    #[Assert\Regex('/^(#[0-9a-fA-F]{6})?$/', message: 'Couleur au format #rrggbb.')]
+    public string $color = '';
+
+    /** Phrase d'aide affichée sous l'aperçu interactif (comment s'en servir). */
+    #[ORM\Column(length: 200, options: ['default' => ''])]
+    #[Assert\Length(max: 200)]
+    public string $previewNote = '';
 
     /** Étiquette affichée à côté du nom (SAÉ 401, Perso…). */
     #[ORM\Column(length: 40)]
@@ -103,5 +128,44 @@ class Project
     public function mainUrl(): ?string
     {
         return $this->demoUrl ?? $this->repoUrl;
+    }
+
+    public function kindLabel(): string
+    {
+        return self::KINDS[$this->kind] ?? self::KINDS['web'];
+    }
+
+    /** Couleur de teinte, avec un gris neutre si aucune n'est définie. */
+    public function tint(): string
+    {
+        return '' !== $this->color ? $this->color : '#8a8a93';
+    }
+
+    /**
+     * Ce que montre l'onglet « Aperçu » de la fenêtre du projet :
+     * « emulator » pour les programmes reproduits dans la page (assets/previews), « frame » pour le site
+     * en ligne dans un cadre, sinon « cover », la capture.
+     *
+     * @return 'emulator'|'frame'|'cover'
+     */
+    public function previewMode(): string
+    {
+        if (\in_array($this->slug, self::EMULATED, true)) {
+            return 'emulator';
+        }
+
+        return null !== $this->demoUrl && \in_array($this->kind, ['web', 'interactive', 'mobile'], true) ? 'frame' : 'cover';
+    }
+
+    /** Verbe du bouton qui ouvre l'aperçu (« Jouer », « Essayer l'app »…). */
+    public function previewVerb(): string
+    {
+        return match ('cover' === $this->previewMode() ? 'cover' : $this->kind) {
+            'mobile' => 'Essayer l’app',
+            'interactive' => 'Jouer',
+            'terminal' => 'Lancer le programme',
+            'web' => 'Ouvrir l’aperçu',
+            default => 'Voir le projet',
+        };
     }
 }
