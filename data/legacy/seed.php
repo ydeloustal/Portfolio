@@ -11,7 +11,7 @@ return [
         'bio' => 'Étudiant en BUT MMI à Troyes. Développeur Full Stack : web, mobile et un peu de jeu vidéo.',
         'status' => 'Recherche une alternance',
         'city' => 'Troyes, Aube — France',
-        'email' => 'yoandeloustal45@gmail.com',
+        'email' => 'contact@ydeloustal.fr',
         'githubUrl' => 'https://github.com/ydeloustal',
         'linkedinUrl' => 'https://www.linkedin.com/in/yoan-deloustal-a10045337',
         'yearsExperience' => 3,
