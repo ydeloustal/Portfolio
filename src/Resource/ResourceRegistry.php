@@ -10,7 +10,7 @@ use App\Entity;
  * Sert à la fois à l'API (/api), à l'admin React (formulaires générés depuis /api/_schema)
  * et aux outils MCP : un champ est décrit une fois, au même endroit.
  *
- * Types : string, text, markdown, html, email, url, int, bool, date, tags, choice, relation, file, color.
+ * Types : string, text, markdown, html, email, url, int, bool, date, tags, choice, relation, file, images, color.
  */
 final class ResourceRegistry
 {
@@ -25,10 +25,10 @@ final class ResourceRegistry
                     'name' => ['type' => 'string', 'label' => 'Nom', 'required' => true],
                     'handle' => ['type' => 'string', 'label' => 'Pseudo', 'required' => true],
                     'headline' => ['type' => 'string', 'label' => 'Titre (SEO)'],
-                    'intro' => ['type' => 'string', 'label' => 'Accroche', 'help' => "Grand titre de l'accueil : la première phrase s'affiche en noir, la suite en gris."],
-                    'bio' => ['type' => 'text', 'label' => 'Présentation', 'help' => "Paragraphe sous l'accroche."],
+                    'intro' => ['type' => 'string', 'label' => 'Accroche', 'help' => "Grand titre de l'accueil."],
+                    'bio' => ['type' => 'text', 'label' => 'Présentation', 'help' => "La première phrase suit le titre de l'accueil, la suite ouvre le parcours."],
                     'status' => ['type' => 'string', 'label' => 'Statut', 'help' => 'Ex. « Recherche un stage ». Vide = masqué.'],
-                    'searchPeriod' => ['type' => 'string', 'label' => 'Période recherchée', 'help' => 'Sous le statut, ex. « 13 avril → 2 août 2027, 16 semaines ».'],
+                    'searchPeriod' => ['type' => 'string', 'label' => 'Période recherchée', 'help' => 'Sous le statut, ex. « 12 avril → 2 août 2027, 16 semaines ». Les deux dates dessinent aussi le calendrier du bloc Contact.'],
                     'searchField' => ['type' => 'string', 'label' => 'Domaine recherché', 'help' => 'Ex. « Web, mobile, back-end, full stack ou jeu vidéo ».'],
                     'city' => ['type' => 'string', 'label' => 'Ville'],
                     'email' => ['type' => 'email', 'label' => 'Email public'],
@@ -52,16 +52,24 @@ final class ResourceRegistry
                     'label' => ['type' => 'string', 'label' => 'Étiquette', 'help' => 'SAÉ 401, Perso…', 'list' => true],
                     'kind' => ['type' => 'choice', 'label' => 'Type', 'choices' => Entity\Project::KINDS, 'list' => true, 'help' => "Choisit l'aperçu de la fenêtre : site dans un cadre, téléphone ou terminal."],
                     'color' => ['type' => 'color', 'label' => 'Couleur', 'help' => 'Teinte de la vignette, de la fenêtre et de la page du projet.'],
+                    'tagline' => ['type' => 'string', 'label' => 'Phrase d\'accroche', 'help' => '160 caractères au plus. Accueil, liste des projets et moteurs de recherche. Vide : première phrase de la description courte.'],
                     'summary' => ['type' => 'text', 'label' => 'Description courte', 'required' => true],
-                    'description' => ['type' => 'markdown', 'label' => 'Description longue'],
-                    'image' => ['type' => 'file', 'label' => 'Image', 'accept' => 'image'],
+                    'problem' => ['type' => 'text', 'label' => 'Étude de cas : le problème'],
+                    'role' => ['type' => 'text', 'label' => 'Étude de cas : mon rôle', 'help' => 'Ce que vous avez fait, et la taille de l\'équipe.'],
+                    'choices' => ['type' => 'text', 'label' => 'Étude de cas : mes choix'],
+                    'difficulty' => ['type' => 'text', 'label' => 'Étude de cas : la difficulté'],
+                    'result' => ['type' => 'text', 'label' => 'Étude de cas : le résultat', 'help' => 'Les parties vides ne s\'affichent pas.'],
+                    'description' => ['type' => 'markdown', 'label' => 'Description longue', 'help' => 'Affichée sous l\'étude de cas, dans « En détail ».'],
+                    'image' => ['type' => 'file', 'label' => 'Capture principale', 'accept' => 'image', 'help' => 'Le site tel quel, sans cadre ni fond, en largeur (1280 × 800 au moins).'],
+                    'screens' => ['type' => 'images', 'label' => 'Autres captures', 'help' => 'Dans l\'ordre d\'affichage. La première en hauteur sert d\'écran de téléphone sur l\'accueil.'],
                     'languages' => ['type' => 'tags', 'label' => 'Langages', 'help' => 'Vue, PHP, JavaScript, Python, React Native, HTML, Twig…'],
                     'technologies' => ['type' => 'tags', 'label' => 'Technologies'],
                     'date' => ['type' => 'date', 'label' => 'Date', 'list' => true],
                     'demoUrl' => ['type' => 'url', 'label' => 'URL de démo', 'help' => "Pour un site web ou une expérience interactive, chargée dans l'aperçu."],
+                    'embed' => ['type' => 'bool', 'label' => 'S\'affiche dans un cadre', 'default' => true, 'help' => 'À décocher si le site l\'interdit : la fenêtre montre alors les captures et un lien.'],
                     'previewNote' => ['type' => 'string', 'label' => "Aide sous l'aperçu", 'help' => 'Ex. « Tapez next puis Entrée pour commencer. »'],
                     'repoUrl' => ['type' => 'url', 'label' => 'URL du dépôt'],
-                    'pinned' => ['type' => 'bool', 'label' => 'Épinglé', 'list' => true],
+                    'pinned' => ['type' => 'bool', 'label' => 'Épinglé', 'list' => true, 'help' => 'Les trois premiers projets épinglés ouvrent l\'accueil, les autres suivent dans la liste.'],
                     'published' => ['type' => 'bool', 'label' => 'Publié', 'list' => true],
                     'position' => ['type' => 'int', 'label' => 'Ordre'],
                 ],
@@ -201,16 +209,5 @@ final class ResourceRegistry
     public static function get(string $name): array
     {
         return self::all()[$name] ?? throw new \App\Exception\NotFound("Ressource inconnue : $name");
-    }
-
-    public static function nameForClass(string $class): ?string
-    {
-        foreach (self::all() as $name => $def) {
-            if ($def['class'] === $class) {
-                return $name;
-            }
-        }
-
-        return null;
     }
 }

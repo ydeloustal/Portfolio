@@ -6,6 +6,7 @@ import { buildSchema, toFormValues, toPayload } from '../lib/formSchema';
 import { useList } from '../lib/hooks';
 import type { FieldDef, Item, ResourceDef } from '../lib/types';
 import { FileField } from './FileField';
+import { ImagesField, type Shot } from './ImagesField';
 import { MarkdownField } from './Markdown';
 import { RichText } from './RichText';
 
@@ -19,7 +20,7 @@ interface Props {
   extraActions?: React.ReactNode;
 }
 
-const WIDE: FieldDef['type'][] = ['text', 'markdown', 'html', 'file', 'json', 'tags'];
+const WIDE: FieldDef['type'][] = ['text', 'markdown', 'html', 'file', 'images', 'json', 'tags'];
 
 /** Formulaire généré depuis la description des champs ; erreurs du serveur affichées sous chaque champ. */
 export function ResourceForm({ def, item, onSubmit, submitLabel = 'Enregistrer', variables, only, extraActions }: Props) {
@@ -45,7 +46,9 @@ export function ResourceForm({ def, item, onSubmit, submitLabel = 'Enregistrer',
       {formState.errors.root && <div className="alert alert-err wide" role="alert" style={{ gridColumn: '1/-1' }}>{formState.errors.root.message}</div>}
       {Object.entries(fields).map(([name, f]) => {
         const id = 'f-' + name;
-        const err = formState.errors[name]?.message as string | undefined;
+        const problem = formState.errors[name];
+        // Une liste (captures) porte ses erreurs sur ses éléments : on montre la première.
+        const err = (problem?.message ?? (Array.isArray(problem) ? problem.find(Boolean)?.label?.message : undefined)) as string | undefined;
         const cls = `field${WIDE.includes(f.type) ? ' wide' : ''}${err ? ' invalid' : ''}`;
         if (f.readonly) {
           const v = item?.[name];
@@ -103,6 +106,8 @@ export function ResourceForm({ def, item, onSubmit, submitLabel = 'Enregistrer',
         return <Controller control={control} name={name} render={({ field }) => <RichText id={id} value={String(field.value ?? '')} onChange={field.onChange} variables={variables} />} />;
       case 'file':
         return <Controller control={control} name={name} render={({ field }) => <FileField id={id} accept={f.accept ?? 'image'} value={String(field.value ?? '')} onChange={field.onChange} />} />;
+      case 'images':
+        return <Controller control={control} name={name} render={({ field }) => <ImagesField id={id} value={(field.value as Shot[] | null) ?? []} onChange={field.onChange} />} />;
       case 'color':
         return <Controller control={control} name={name} render={({ field }) => <ColorField id={id} value={String(field.value ?? '')} onChange={field.onChange} invalid={Boolean(formState.errors[name])} />} />;
       default:

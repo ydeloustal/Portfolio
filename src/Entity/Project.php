@@ -7,6 +7,7 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 #[ORM\Index(columns: ['published', 'position'])]
 #[UniqueEntity('slug')]
 class Project
@@ -82,6 +83,48 @@ class Project
     #[Assert\Length(max: 200)]
     public string $previewNote = '';
 
+    /** Une phrase qui dit à quoi sert le projet : accueil, liste des projets, description pour les moteurs de recherche. */
+    #[ORM\Column(length: 160, options: ['default' => ''])]
+    #[Assert\Length(max: 160)]
+    public string $tagline = '';
+
+    /** Étude de cas : le rôle tenu et la taille de l'équipe, puis problème, choix, difficulté et résultat. */
+    #[ORM\Column(length: 300, options: ['default' => ''])]
+    #[Assert\Length(max: 300)]
+    public string $role = '';
+
+    #[ORM\Column(length: 600, options: ['default' => ''])]
+    #[Assert\Length(max: 600)]
+    public string $problem = '';
+
+    #[ORM\Column(length: 600, options: ['default' => ''])]
+    #[Assert\Length(max: 600)]
+    public string $choices = '';
+
+    #[ORM\Column(length: 600, options: ['default' => ''])]
+    #[Assert\Length(max: 600)]
+    public string $difficulty = '';
+
+    #[ORM\Column(length: 600, options: ['default' => ''])]
+    #[Assert\Length(max: 600)]
+    public string $result = '';
+
+    /**
+     * Autres captures, dans l'ordre : elles défilent dans la fenêtre quand le projet ne s'essaie pas en ligne.
+     * La première en hauteur sert d'écran de téléphone sur l'accueil.
+     *
+     * @var list<array{src: string, label: string}>|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    public ?array $screens = null;
+
+    /** Faux si le site en ligne refuse de s'afficher dans un cadre (X-Frame-Options) ou n'y montrerait rien d'utile. */
+    #[ORM\Column(options: ['default' => true])]
+    public bool $embed = true;
+
+    #[ORM\Column(nullable: true)]
+    public ?\DateTimeImmutable $updatedAt = null;
+
     /** Étiquette affichée à côté du nom (SAÉ 401, Perso…). */
     #[ORM\Column(length: 40)]
     #[Assert\Length(max: 40)]
@@ -125,9 +168,32 @@ class Project
         return $layers;
     }
 
-    public function mainUrl(): ?string
+    #[ORM\PrePersist, ORM\PreUpdate]
+    public function touch(): void
     {
-        return $this->demoUrl ?? $this->repoUrl;
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /** Phrase d'accroche, ou à défaut la première phrase du résumé. */
+    public function pitch(): string
+    {
+        return '' !== $this->tagline ? $this->tagline : (string) preg_replace('/(?<=[.!?])\s.*$/su', '', $this->summary);
+    }
+
+    /**
+     * Étude de cas : seules les parties remplies, dans l'ordre de lecture.
+     *
+     * @return array<string, string> titre => texte
+     */
+    public function caseStudy(): array
+    {
+        return array_filter([
+            'Le problème' => $this->problem,
+            'Mon rôle' => $this->role,
+            'Mes choix' => $this->choices,
+            'La difficulté' => $this->difficulty,
+            'Le résultat' => $this->result,
+        ], static fn (string $t) => '' !== $t);
     }
 
     public function kindLabel(): string
@@ -154,18 +220,12 @@ class Project
             return 'emulator';
         }
 
-        return null !== $this->demoUrl && \in_array($this->kind, ['web', 'interactive', 'mobile'], true) ? 'frame' : 'cover';
+        return $this->embed && null !== $this->demoUrl && \in_array($this->kind, ['web', 'interactive', 'mobile'], true) ? 'frame' : 'cover';
     }
 
-    /** Verbe du bouton qui ouvre l'aperçu (« Jouer », « Essayer l'app »…). */
+    /** Le même mot partout : « Essayer » si le projet fonctionne dans la fenêtre, « Voir » s'il n'y a que des captures. */
     public function previewVerb(): string
     {
-        return match ('cover' === $this->previewMode() ? 'cover' : $this->kind) {
-            'mobile' => 'Essayer l’app',
-            'interactive' => 'Jouer',
-            'terminal' => 'Lancer le programme',
-            'web' => 'Ouvrir l’aperçu',
-            default => 'Voir le projet',
-        };
+        return 'cover' === $this->previewMode() ? 'Voir' : 'Essayer';
     }
 }

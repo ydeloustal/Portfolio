@@ -257,6 +257,7 @@ final class CrudService
             'json' => \is_array($value) ? $value : $current,
             'html' => $empty ? '' : Html::clean((string) $value),
             'file' => $empty ? null : $this->upload($value),
+            'images' => $empty ? [] : $this->images($value),
             default => $empty ? (\is_string($current) ? '' : null) : (\is_scalar($value) ? (string) $value : throw new \InvalidArgumentException('Texte attendu.')),
         };
     }
@@ -278,6 +279,24 @@ final class CrudService
         }
 
         return $value;
+    }
+
+    /** @return list<array{src: string, label: string}> */
+    private function images(mixed $value): array
+    {
+        if (!\is_array($value) || !array_is_list($value) || \count($value) > 12) {
+            throw new \InvalidArgumentException('Liste de 12 captures au plus attendue.');
+        }
+
+        return array_map(function (mixed $v): array {
+            $v = \is_array($v) ? $v : [];
+            $label = \is_string($v['label'] ?? null) ? trim($v['label']) : '';
+            if ('' === $label || mb_strlen($label) > 80) {
+                throw new \InvalidArgumentException('Chaque capture a besoin d\'un libellé de 80 caractères au plus.');
+            }
+
+            return ['src' => $this->upload($v['src'] ?? null), 'label' => $label];
+        }, $value);
     }
 
     /** @return list<string> */
