@@ -275,8 +275,8 @@ footer a{display:inline-flex;align-items:center;min-height:32px;text-underline-o
 .proj .top:not(.lined){background:var(--surf);--ink:var(--si);--text:var(--si);--chip:transparent;--acc:var(--si);--focus:var(--si)}
 .pvisual{background:linear-gradient(var(--surf) 55%,var(--sheet) 55%)}
 .cover{width:100%;border-radius:var(--r);box-shadow:0 0 0 1px var(--hair),var(--sh)}
-.trio{display:flex;justify-content:center;gap:clamp(14px,4vw,56px)}
-.trio img{width:min(300px,42vw);border-radius:34px;box-shadow:0 0 0 1px var(--hair),var(--sh)}
+.duo{display:flex;justify-content:center;gap:clamp(14px,4vw,56px)}
+.duo img{width:min(300px,42vw);border-radius:34px;box-shadow:0 0 0 1px var(--hair),var(--sh)}
 .psheet{padding-top:var(--s8)}
 .pcols{display:grid;grid-template-columns:260px minmax(0,1fr);gap:var(--s8);align-items:start;padding-bottom:var(--s8)}
 .facts{display:grid;gap:18px}
@@ -373,8 +373,7 @@ footer a{display:inline-flex;align-items:center;min-height:32px;text-underline-o
   .cform{grid-template-columns:minmax(0,1fr);margin-inline:-6px;padding:20px}
   .foot .pill{width:100%;justify-content:center}
   .phead h1{margin-top:var(--s4)}
-  .trio{justify-content:flex-start;margin-inline:calc(var(--pad) * -1);padding:0 var(--pad) var(--s4);overflow-x:auto;scroll-snap-type:x proximity}
-  .trio img{width:56vw;border-radius:24px;scroll-snap-align:center}
+  .duo img{border-radius:24px}
   .pvisual{background:linear-gradient(var(--surf) 45%,var(--sheet) 45%)}
   .shots .tall{width:calc(50% - var(--s3))}
 }

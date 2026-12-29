@@ -41,7 +41,7 @@
 {% block body %}
 {% set shots = project_shots(p) %}
 {% set study = p.caseStudy %}
-{% set phones = p.kind == 'mobile' and shots.tall ? shots.tall|slice(0, 3) : [] %}
+{% set phones = p.kind == 'mobile' and shots.tall ? shots.tall|slice(0, 2) : [] %}
 <main id="main">
 <div class="phead">
   <div class="wrap">
@@ -53,8 +53,8 @@
 </div>
 {% if phones or shots.wide %}
 <div class="pvisual"><div class="wrap">
-  {%- if phones %}<div class="trio">{% for s in phones %}{{ ui.img(s, p.title ~ ' : ' ~ s.label, '(max-width: 700px) 45vw, 300px', '', loop.first) }}{% endfor %}</div>
-  {%- else %}{{ ui.img(shots.wide|first, 'Capture de ' ~ p.title, '(max-width: 1280px) 92vw, 1120px', 'cover', true) }}{% endif -%}
+  {%- if phones %}<div class="duo">{% for s in phones %}{{ ui.img(s, p.title ~ ' : ' ~ s.label, '(max-width: 700px) 42vw, 300px', '', loop.first ? 'first' : 'now') }}{% endfor %}</div>
+  {%- else %}{{ ui.img(shots.wide|first, 'Capture de ' ~ p.title, '(max-width: 1280px) 92vw, 1200px', 'cover', 'first') }}{% endif -%}
 </div></div>
 {% endif %}
 <div class="sheet psheet"><div class="wrap pcols">
@@ -68,7 +68,7 @@
     {% if study %}
     <section aria-labelledby="h-study"><h2 id="h-study">Étude de cas</h2>{{ ui.study(study) }}</section>
     {% endif %}
-    {% set gallery = shots.wide|slice(phones ? 0 : 1)|merge(shots.tall|slice(phones ? 3 : 0)) %}
+    {% set gallery = shots.wide|slice(phones ? 0 : 1)|merge(shots.tall|slice(phones ? 2 : 0)) %}
     {% if gallery %}
     <section aria-labelledby="h-shots"><h2 id="h-shots">Captures</h2>
       <ul class="shots">{% for s in gallery %}<li class="{{ s.height > s.width ? 'tall' : 'wide' }}"><figure>{{ ui.img(s, p.title ~ ' : ' ~ s.label, s.height > s.width ? '(max-width: 700px) 45vw, 260px' : '(max-width: 700px) 92vw, 720px') }}<figcaption>{{ s.label|typo }}</figcaption></figure></li>{% endfor %}</ul></section>

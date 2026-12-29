@@ -1,3 +1,4 @@
+/* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 
 const FAILED = 'L’envoi a échoué. Réessayez ou écrivez-moi directement par email.';

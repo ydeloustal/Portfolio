@@ -1,3 +1,4 @@
+/* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { framePreview, shotsPreview } from '../previews/frame.js';
 import { small } from '../previews/shared.js';
@@ -55,8 +56,7 @@ export default class extends Controller {
             e.preventDefault();
             // Si le focus était dans le contenu remplacé, il passe au titre du nouveau projet au lieu de se perdre.
             const kept = this.element.contains(e.target) && !this.body.contains(e.target) && !this.view.contains(e.target);
-            this.open(go.dataset.go, 'replace');
-            if (!kept) this.body.querySelector('.pm-title').focus();
+            this.open(go.dataset.go, 'replace').then(() => { if (!kept) this.body.querySelector('.pm-title')?.focus(); });
         });
         this.dragToClose();
 

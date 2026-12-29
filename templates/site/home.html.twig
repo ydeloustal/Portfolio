@@ -32,7 +32,7 @@
 {% set phone = p.kind == 'mobile' ? (shots.tall|first ?: null) : null %}
 {% set shot = phone ?: (shots.wide|first ?: shots.tall|first ?: null) %}
 <div class="win {{ phone ? 'w-phone' : 'w-wide' }}" data-p="{{ p.slug }}" data-slot="{{ i }}" data-scene-target="window" data-action="click->scene#front">
-  {%- if shot %}{{ ui.img(shot, '', phone ? '304px' : '(max-width: 700px) 400px, 980px', '', i == 0) }}{% else %}<span class="blank">{{ p.pitch|typo }}</span>{% endif -%}
+  {%- if shot %}{{ ui.img(shot, '', phone ? '(max-width: 700px) 216px, 340px' : (i ? '(max-width: 700px) 340px, 680px' : '(max-width: 700px) 400px, 940px'), '', i ? 'now' : 'first') }}{% else %}<span class="blank">{{ p.pitch|typo }}</span>{% endif -%}
 </div>
 {% endmacro %}
 
@@ -73,14 +73,14 @@
   {% set study = p.caseStudy %}
   <article class="case {{ cycle(['l', 'r'], loop.index0) }}" data-p="{{ p.slug }}">
     <div class="case-v{{ phones ? ' phones' }}">
-      {%- if phones %}{% for s in phones %}{{ ui.img(s, loop.first ? p.title ~ ' : ' ~ s.label : '', '290px') }}{% endfor %}
-      {%- elseif shots.wide %}{{ ui.img(shots.wide|first, 'Capture de ' ~ p.title, '(max-width: 1100px) 100vw, 860px', 'main') }}{% if shots.tall %}{{ ui.img(shots.tall|first, '', '210px', 'over') }}{% endif %}
+      {%- if phones %}{% for s in phones %}{{ ui.img(s, loop.first ? p.title ~ ' : ' ~ s.label : '', '(max-width: 700px) 196px, 290px') }}{% endfor %}
+      {%- elseif shots.wide %}{{ ui.img(shots.wide|first, 'Capture de ' ~ p.title, '(max-width: 1100px) 100vw, 860px', 'main') }}{% if shots.tall %}{{ ui.img(shots.tall|first, '', '(max-width: 700px) 132px, 206px', 'over') }}{% endif %}
       {%- else %}<span class="blank">{{ p.pitch|typo }}</span>{% endif -%}
     </div>
     <div class="case-t">
       <p class="k">{{ ui.kind(p) }}</p>
       <h3>{{ p.title|typo }}</h3>
-      {% if study %}{{ ui.study(study|filter((v, k) => k != 'La difficulté')) }}{% else %}<p class="sum">{{ p.summary|typo }}</p>{% endif %}
+      {% if study %}{{ ui.study(study|filter((v, k) => k not in ['Mon rôle', 'La difficulté'])) }}{% else %}<p class="sum">{{ p.summary|typo }}</p>{% endif %}
       {{ ui.acts(p) }}
     </div>
   </article>

@@ -5,8 +5,8 @@
 {# Repère des couches : trois barres empilées (Interface, API, Données), allumées selon le projet ou le groupe. #}
 {% macro stk(layers) %}<svg class="stk{% for l in layers %} on-{{ l }}{% endfor %}" viewBox="0 0 16 16" aria-hidden="true"><rect class="ui" x="1" y="1.6" width="14" height="3.4" rx="1.7"/><rect class="api" x="1" y="6.3" width="14" height="3.4" rx="1.7"/><rect class="db" x="1" y="11" width="14" height="3.4" rx="1.7"/></svg>{% endmacro %}
 
-{# Image d'un projet : « img » vient de image() ou de project_shots(). first = image du premier écran, à charger tout de suite. #}
-{% macro img(img, alt, sizes, class, first) %}<img{% if class %} class="{{ class }}"{% endif %} src="{{ img.src }}"{% if img.srcset %} srcset="{{ img.srcset }}" sizes="{{ sizes }}"{% endif %} width="{{ img.width }}" height="{{ img.height }}" alt="{{ alt }}"{% if first %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>{% endmacro %}
+{# Image d'un projet : « img » vient de image() ou de project_shots(). load : « first » pour l'image principale du premier écran, « now » pour les autres images visibles d'emblée. #}
+{% macro img(img, alt, sizes, class, load) %}<img{% if class %} class="{{ class }}"{% endif %} src="{{ img.src }}"{% if img.srcset %} srcset="{{ img.srcset }}" sizes="{{ sizes }}"{% endif %} width="{{ img.width }}" height="{{ img.height }}" alt="{{ alt }}"{% if load == 'first' %} fetchpriority="high"{% elseif load != 'now' %} loading="lazy" decoding="async"{% endif %}>{% endmacro %}
 
 {# Ligne « Application mobile, 2026 » #}
 {% macro kind(p) %}{{ p.kindLabel }}{% if p.date %}, {{ p.date|date('Y') }}{% endif %}{% endmacro %}
