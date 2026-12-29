@@ -14,7 +14,7 @@ if [ -n "${2:-}" ]; then TARGET="$APP/releases/$2"; else TARGET="$(cat "$APP/sha
 if [ -z "$TARGET" ] || [ ! -d "$TARGET/public" ]; then
   echo "✗ Release introuvable : ${TARGET:-aucune}. Disponibles :" >&2; ls -1t "$APP/releases" >&2; exit 1
 fi
-FROM="$(readlink "$APP/current")"
+FROM="$(readlink -f "$APP/current")"
 ln -sfn "$TARGET" "$APP/current.tmp" && mv -Tf "$APP/current.tmp" "$APP/current"
 echo "$FROM" > "$APP/shared/previous-release"
 echo "Release active : $TARGET (remplace $FROM)"

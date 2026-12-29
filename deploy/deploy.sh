@@ -31,9 +31,10 @@ ssh "$HOST" bash -s -- "$APP" "$RELEASE" <<'REMOTE'
 # -E : le piège d'erreur ci-dessous vaut aussi dans la fonction c()
 set -Eeuo pipefail
 APP="$1"; R="$APP/releases/$2"
-PREVIOUS="$(readlink "$APP/current" || true)"
+PREVIOUS="$(readlink -f "$APP/current" || true)"
+CNF=""
 # Échec avant la bascule : le site n'a pas bougé, et la release ratée ne doit pas compter parmi celles qu'on garde.
-trap 'echo "✗ Échec avant la bascule : release $(basename "$R") supprimée, le site n’a pas changé" >&2; cd /; sudo rm -rf "$R"' ERR
+trap 'echo "✗ Échec avant la bascule : release $(basename "$R") supprimée, le site n’a pas changé" >&2; cd /; rm -f "$CNF"; sudo rm -rf "$R"' ERR
 cd "$R"
 ln -sfn "$APP/shared/.env.local" .env.local
 rm -rf var public/uploads

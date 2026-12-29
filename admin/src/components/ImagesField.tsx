@@ -3,7 +3,7 @@ import { FileField } from './FileField';
 export interface Shot { src: string; label: string }
 
 /** Liste ordonnée de captures : chacune a son libellé, affiché sous l'image et lu par les lecteurs d'écran. */
-export function ImagesField({ id, value, onChange }: { id: string; value: Shot[]; onChange: (v: Shot[]) => void }) {
+export function ImagesField({ id, value, current, onChange }: { id: string; value: Shot[]; current: () => Shot[]; onChange: (v: Shot[]) => void }) {
   const set = (i: number, patch: Partial<Shot>) => onChange(value.map((s, k) => (k === i ? { ...s, ...patch } : s)));
   const up = (i: number) => onChange(value.map((s, k) => (k === i - 1 ? value[i]! : k === i ? value[i - 1]! : s)));
   return (
@@ -16,7 +16,9 @@ export function ImagesField({ id, value, onChange }: { id: string; value: Shot[]
           <button type="button" className="btn btn-sm" aria-label={`Retirer la capture ${i + 1}`} onClick={() => onChange(value.filter((_, k) => k !== i))}>Retirer</button>
         </div>
       ))}
-      {value.length < 12 && <FileField key={value.length} id={id} accept="image" value="" onChange={(src) => src && onChange([...value, { src, label: '' }])} />}
+      {value.length < 12 && <FileField key={value.length} id={id} accept="image" value="" 
+        // La liste est relue à la fin de l'envoi : un libellé a pu être saisi entre-temps.
+        onChange={(src) => src && onChange([...current(), { src, label: '' }])} />}
     </div>
   );
 }

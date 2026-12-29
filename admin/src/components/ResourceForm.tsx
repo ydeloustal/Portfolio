@@ -107,7 +107,7 @@ export function ResourceForm({ def, item, onSubmit, submitLabel = 'Enregistrer',
       case 'file':
         return <Controller control={control} name={name} render={({ field }) => <FileField id={id} accept={f.accept ?? 'image'} value={String(field.value ?? '')} onChange={field.onChange} />} />;
       case 'images':
-        return <Controller control={control} name={name} render={({ field }) => <ImagesField id={id} value={(field.value as Shot[] | null) ?? []} onChange={field.onChange} />} />;
+        return <Controller control={control} name={name} render={({ field }) => <ImagesField id={id} value={(field.value as Shot[] | null) ?? []} current={() => (form.getValues(name) as Shot[] | null) ?? []} onChange={field.onChange} />} />;
       case 'color':
         return <Controller control={control} name={name} render={({ field }) => <ColorField id={id} value={String(field.value ?? '')} onChange={field.onChange} invalid={Boolean(formState.errors[name])} />} />;
       default:
