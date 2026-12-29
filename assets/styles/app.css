@@ -3,7 +3,7 @@
 
    Couleurs d'un projet : [data-p="slug"] donne --surf (aplat), --si (texte sur l'aplat) et --t (accent sur le fond
    des pages). src/Service/Palette.php les calcule depuis la couleur choisie dans l'admin, contraste compris.
-   L'orange reste réservé à ce qui se clique. Fenêtre de projet et aperçus : window.css, chargé à la demande.
+   L'orange reste réservé à ce qui se clique ; le contact a sa propre couleur, un bleu qu'aucun projet n'utilise. Fenêtre de projet et aperçus : window.css, chargé à la demande.
    Police : Schibsted Grotesk, servie par ce serveur (CSP : aucune ressource tierce). */
 @font-face{font-family:'Schibsted Grotesk';font-style:normal;font-weight:400 700;font-display:swap;src:url('../fonts/SchibstedGrotesk-latin-ext.woff2') format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
 @font-face{font-family:'Schibsted Grotesk';font-style:normal;font-weight:400 700;font-display:swap;src:url('../fonts/SchibstedGrotesk-latin.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
@@ -14,7 +14,7 @@
   --bg:#f1f1f3;--sheet:#fff;--ink:#141416;--text:#3f3f46;--muted:#5f5f68;--line:#e2e2e7;--off:#d3d3da;--field:#7d7d88;
   --chip:#e6e6e9;--hair:rgb(17 17 26 / .08);
   --acc:#f26b1d;--acc-hi:#ff8a3d;--acc-text:#b83a08;--acc-ink:#151517;--acc-soft:rgb(242 107 29 / .14);--focus:#141416;
-  --band:#151517;--band-2:#222225;--band-3:#34343a;--band-text:#c9c9d0;--band-muted:#a6a6b0;--band-line:#7d7d88;--bad:#ff9b91;--good:#6fd49a;
+  --band:#2346d6;--band-2:#1b38b3;--band-3:#162f98;--band-text:#dde5ff;--band-muted:#cdd8ff;--band-acc:#a9bcff;--band-ink:#101f66;--bad:#ff9b91;--good:#6fd49a;
   /* un projet sans couleur connue */
   --surf:#e2e2e7;--si:#141416;--t:#3f3f46;
   /* typographie : six tailles, une police */
@@ -36,7 +36,7 @@
   --bg:#17181b;--sheet:#1f2024;--ink:#f4f4f6;--text:#cfd0d6;--muted:#a5a6b0;--line:#34353b;--off:#4a4b52;--field:#83848d;
   --chip:#2c2d32;--hair:rgb(255 255 255 / .09);
   --acc:#ff8a3d;--acc-hi:#ffa266;--acc-text:#ffa266;--acc-soft:rgb(255 138 61 / .18);--focus:#fff;
-  --band:#0f1012;--band-2:#1c1d20;--band-3:#303137;
+  --band:#18224f;--band-2:#26326b;--band-3:#313f80;--band-text:#cfd8fb;--band-muted:#aab7ec;--band-acc:#8ea6ff;--band-ink:#0f1738;
   --surf:#2c2d32;--si:#f4f4f6;--t:#cfd0d6;
   --sh-sm:0 1px 2px rgb(0 0 0 / .3),0 4px 12px -4px rgb(0 0 0 / .4);
   --sh:0 1px 2px rgb(0 0 0 / .3),0 14px 34px -14px rgb(0 0 0 / .55),0 40px 80px -40px rgb(0 0 0 / .6);
@@ -232,7 +232,7 @@ h2{font-size:var(--f-2xl);line-height:1.06;letter-spacing:-.03em}
 @media (hover:hover){:is(.seen,.doc) a:hover{color:var(--acc-text)}}
 
 /* ---------- contact ---------- */
-.band{padding-top:var(--s9);background:var(--band);color:var(--band-text);--ink:#fff;--focus:#fff;--chip:var(--band-2);--sheet:#151517;--muted:var(--band-muted)}
+.band{padding-top:var(--s9);background:var(--band);color:var(--band-text);--ink:#fff;--focus:#fff;--chip:var(--band-2);--sheet:var(--band-ink);--muted:var(--band-muted);--acc:var(--band-acc);--acc-hi:#cdd8ff;--acc-ink:var(--band-ink)}
 .contact{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:88px;padding-bottom:var(--s8)}
 .mailrow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s4);margin-top:var(--s5)}
 .mail{color:#fff;font-size:clamp(21px,2vw,28px);font-weight:600;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:7px}
@@ -250,8 +250,8 @@ h2{font-size:var(--f-2xl);line-height:1.06;letter-spacing:-.03em}
 .cal ol{display:flex;gap:4px;margin-bottom:6px}
 .cal li{width:clamp(10px,3.6vw,23px);height:34px;border-radius:5px;background:var(--acc)}
 /* le formulaire : une fenêtre de message posée sur la bande, dans les couleurs claires du site */
-.cform{--ink:#141416;--text:#3f3f46;--muted:#5f5f68;--line:#d9d9df;--field:#7d7d88;--win:#fff;--tint:#f6f6f8;--bad:#b3261e;--focus:#141416;--chip:#ececef;position:relative;align-self:start;overflow:hidden;border-radius:var(--r-l);background:var(--win);color:var(--text);box-shadow:0 30px 80px -30px rgb(0 0 0 / .7)}
-:root[data-theme=dark] .cform{--ink:#f4f4f6;--text:#cfd0d6;--muted:#a5a6b0;--line:#3b3c43;--field:#83848d;--win:#232428;--tint:#2b2c31;--bad:#ff9b91;--focus:#fff;--chip:#34353b}
+.cform{--acc:#2346d6;--acc-hi:#1b38b3;--acc-text:#2346d6;--acc-ink:#fff;--ink:#141416;--text:#3f3f46;--muted:#5f5f68;--line:#d9d9df;--field:#7d7d88;--win:#fff;--tint:#f6f6f8;--bad:#b3261e;--focus:#141416;--chip:#ececef;position:relative;align-self:start;overflow:hidden;border-radius:var(--r-l);background:var(--win);color:var(--text);box-shadow:0 30px 80px -30px rgb(0 0 0 / .7)}
+:root[data-theme=dark] .cform{--acc:#8ea6ff;--acc-hi:#a9bcff;--acc-text:#a9bcff;--acc-ink:#0f1738;--ink:#f4f6ff;--text:#cfd8fb;--muted:#b3bfee;--line:#36427d;--field:#8894cf;--win:#232e60;--tint:#2b376e;--bad:#ffa79e;--focus:#fff;--chip:#34417f}
 .cf-hp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .cf-to{display:flex;align-items:center;gap:var(--s4);padding:26px 32px 22px}
 .av{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:50%;background:var(--acc);color:var(--acc-ink)}
