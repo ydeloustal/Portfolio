@@ -250,7 +250,7 @@ Objectif : prendre en main les boucles, les conditions et une première classe.'
         'Jeu, 3D et design' => ['unity', 'three.js', 'photoshop', 'illustrator'],
     ],
     'timeline' => [
-        ['title' => 'Recherche de stage', 'period' => 'Avril 2027', 'description' => 'Stage de 16 semaines à partir du 13 avril 2027 (jusqu\'au 2 août), en développement : web, mobile, back-end, full stack ou jeu vidéo.', 'current' => true],
+        ['title' => 'Recherche de stage', 'period' => 'Avril 2027', 'description' => 'Stage de 16 semaines à partir du 12 avril 2027 (jusqu\'au 2 août), en développement : web, mobile, back-end, full stack ou jeu vidéo.', 'current' => true],
         ['title' => 'Stage développeur full stack — Heyer et Martin', 'period' => 'Avril → juin 2026', 'description' => '10 semaines : outils internes (BookStack), sites WordPress, hébergement et déploiement en Bash, fiche Google Business Profile. HTML, CSS, JavaScript, PHP.', 'current' => false],
         ['title' => 'BUT MMI — IUT de Troyes', 'period' => '2024 → 2027', 'description' => 'Métiers du multimédia et de l\'internet, parcours développement web. En 3e année ; DUT MMI obtenu en 2026.', 'current' => false],
         ['title' => 'Président du BDE MMI', 'period' => '2025 → 2026', 'description' => 'Encadrement d\'une trentaine de membres et organisation d\'une dizaine d\'événements étudiants.', 'current' => false],

@@ -1,3 +1,4 @@
+/* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 
 const FAILED = 'L’envoi a échoué. Réessayez ou écrivez-moi directement par email.';
@@ -8,15 +9,16 @@ const fmt = (n) => n.toLocaleString('fr-FR');
  * envoi en arrière-plan. Sans JavaScript, le formulaire s'envoie normalement et la page affiche la confirmation.
  */
 export default class extends Controller {
-    static targets = ['field', 'count', 'button', 'ok', 'error'];
+    static targets = ['field', 'count', 'button', 'ok', 'error', 'to'];
 
     connect() {
         this.fieldTargets.forEach((f) => {
             const input = this.input(f);
-            input.addEventListener('blur', () => { if (input.value) this.mark(f, this.invalid(f)); });
+            // Un temps d'attente : quitter le champ en appuyant sur « Envoyer » ferait descendre le bouton sous le doigt,
+            // et l'appui serait perdu.
+            input.addEventListener('blur', () => { setTimeout(() => { if (input.value && document.activeElement !== input) this.mark(f, this.invalid(f)); }, 250); });
             input.addEventListener('input', () => {
                 if (f.classList.contains('bad')) this.mark(f, this.invalid(f));
-                this.okTarget.classList.remove('on');
                 this.errorTarget.textContent = '';
             });
         });
@@ -26,12 +28,14 @@ export default class extends Controller {
     count() {
         const msg = this.element.elements.message;
         const max = Number(msg.maxLength) || 5000;
-        this.countTarget.textContent = `${fmt(msg.value.length)} / ${fmt(max)}`;
-        this.countTarget.classList.toggle('hi', msg.value.length > max * 0.9);
+        // Le compteur ne se montre que lorsqu'il devient utile, à l'approche de la limite.
+        const left = max - msg.value.length;
+        this.countTarget.textContent = left <= max * 0.1 ? `${fmt(left)} caractères restants` : '';
     }
 
     async submit(event) {
         event.preventDefault();
+        if (this.buttonTarget.getAttribute('aria-disabled') === 'true') return;
         const form = this.element;
         this.okTarget.classList.remove('on');
         this.errorTarget.textContent = '';
@@ -48,6 +52,7 @@ export default class extends Controller {
             const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
             const data = await res.json().catch(() => ({}));
             if (res.ok && data.ok) {
+                this.toTarget.textContent = `Ma réponse arrivera à ${form.elements.email.value.trim()}.`;
                 form.reset();
                 this.count();
                 this.okTarget.classList.add('on');
@@ -73,6 +78,13 @@ export default class extends Controller {
         }
     }
 
+    /** Après l'envoi, la confirmation remplace le formulaire ; ce lien le ramène, vide. */
+    again(event) {
+        event.preventDefault();
+        this.okTarget.classList.remove('on');
+        this.element.elements.name.focus();
+    }
+
     input(field) {
         return field.querySelector('input, textarea');
     }
@@ -88,13 +100,17 @@ export default class extends Controller {
         err.dataset.text ??= err.textContent;
         err.textContent = message || err.dataset.text;
         field.classList.toggle('bad', bad);
-        this.input(field).setAttribute('aria-invalid', bad ? 'true' : 'false');
+        const input = this.input(field);
+        input.setAttribute('aria-invalid', bad ? 'true' : 'false');
+        // Le message n'est rattaché au champ que s'il y a une erreur : sinon, un lecteur d'écran le lirait dès l'arrivée.
+        if (bad) input.setAttribute('aria-describedby', err.id); else input.removeAttribute('aria-describedby');
     }
 
     busy(on) {
         const b = this.buttonTarget;
-        b.disabled = on;
+        // aria-disabled et non disabled : le bouton garde le focus pendant l'envoi.
+        b.setAttribute('aria-disabled', on ? 'true' : 'false');
         b.classList.toggle('busy', on);
-        b.querySelector('.send-l').textContent = on ? 'Envoi…' : 'Envoyer le message';
+        b.querySelector('.send-l').textContent = on ? 'Envoi…' : 'Envoyer';
     }
 }

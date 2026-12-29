@@ -4,6 +4,7 @@ namespace App\Tests\Functional;
 
 use App\Entity\User;
 use App\Security\PasswordResetLink;
+use Symfony\Component\Yaml\Yaml;
 
 final class PasswordResetTest extends AppTestCase
 {
@@ -53,5 +54,14 @@ final class PasswordResetTest extends AppTestCase
         // Le mot de passe a changé : le même lien ne fonctionne plus.
         $this->client->request('GET', '/admin/login/reset/'.$token);
         self::assertResponseStatusCodeSame(410);
+    }
+
+    public function testForgedHostIsRefused(): void
+    {
+        $this->admin();
+        // Sans « trusted_hosts », l'email de réinitialisation menait au site de l'attaquant.
+        $this->client->request('GET', '/admin/login/reset', server: ['HTTP_HOST' => 'attaquant.example']);
+        self::assertResponseStatusCodeSame(400);
+        self::assertSame(['^ydeloustal\.fr$'], Yaml::parseFile(\dirname(__DIR__, 2).'/config/packages/framework.yaml')['when@prod']['framework']['trusted_hosts']);
     }
 }

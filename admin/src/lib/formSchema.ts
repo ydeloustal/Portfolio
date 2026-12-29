@@ -23,6 +23,9 @@ export function buildSchema(fields: Record<string, FieldDef>) {
       case 'tags':
         s = z.array(z.string());
         break;
+      case 'images':
+        s = z.array(z.object({ src: z.string(), label: z.string().trim().min(1, 'Donnez un libellé à chaque capture.').max(80) }));
+        break;
       case 'relation':
         s = z.union([z.literal(''), z.coerce.number()]).nullable();
         break;
@@ -45,8 +48,8 @@ export function toFormValues(fields: Record<string, FieldDef>, item: Partial<Ite
   const out: Record<string, unknown> = {};
   for (const [name, f] of Object.entries(fields)) {
     const v = item?.[name];
-    if (f.type === 'bool') out[name] = Boolean(v);
-    else if (f.type === 'tags') out[name] = Array.isArray(v) ? v : [];
+    if (f.type === 'bool') out[name] = v === undefined ? Boolean(f.default) : Boolean(v);
+    else if (f.type === 'tags' || f.type === 'images') out[name] = Array.isArray(v) ? v : [];
     else if (f.type === 'relation') out[name] = v && typeof v === 'object' ? (v as { id: number }).id : '';
     else if (f.type === 'int') out[name] = typeof v === 'number' ? v : 0;
     else if (f.type === 'choice') out[name] = v === undefined || v === null ? Object.keys(f.choices ?? {})[0] ?? '' : String(v);

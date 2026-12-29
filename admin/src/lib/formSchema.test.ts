@@ -35,6 +35,21 @@ describe('buildSchema', () => {
   });
 });
 
+describe('captures d’un projet', () => {
+  const shots: Record<string, FieldDef> = { screens: { type: 'images', label: 'Captures' }, embed: { type: 'bool', label: 'Cadre', default: true } };
+
+  it('exige un libellé pour chaque capture', () => {
+    const schema = buildSchema(shots);
+    expect(schema.safeParse({ screens: [{ src: '/uploads/a.webp', label: 'Accueil' }], embed: true }).success).toBe(true);
+    expect(schema.safeParse({ screens: [{ src: '/uploads/a.webp', label: ' ' }], embed: true }).success).toBe(false);
+  });
+
+  it('part d’une liste vide et de la valeur par défaut des cases', () => {
+    expect(toFormValues(shots, undefined)).toEqual({ screens: [], embed: true });
+    expect(toFormValues(shots, { id: 1, screens: null, embed: false })).toEqual({ screens: [], embed: false });
+  });
+});
+
 describe('toFormValues / toPayload', () => {
   it('convertit les relations en identifiant et ignore les champs en lecture seule', () => {
     const values = toFormValues(fields, { id: 1, title: 'A', url: null, company: { id: 7, label: 'ACME' }, updatedAt: '2026-01-01' });

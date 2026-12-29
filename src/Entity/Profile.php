@@ -36,7 +36,7 @@ class Profile
     #[Assert\Length(max: 120)]
     public string $status = '';
 
-    /** Période du stage recherché, affichée sous le statut (ex. « 13 avril → 2 août 2027, 16 semaines »). */
+    /** Période du stage recherché, affichée sous le statut (ex. « 12 avril → 2 août 2027, 16 semaines »). */
     #[ORM\Column(length: 120, options: ['default' => ''])]
     #[Assert\Length(max: 120)]
     public string $searchPeriod = '';

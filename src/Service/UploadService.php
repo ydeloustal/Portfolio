@@ -14,7 +14,10 @@ final class UploadService
         'pdf' => ['mimes' => ['application/pdf' => 'pdf'], 'max' => 2_000_000],
     ];
 
-    public function __construct(private readonly string $uploadDir)
+    /** Au-delà, décoder l'image dépasserait la mémoire de PHP sur le serveur (4 octets par pixel). */
+    private const MAX_PIXELS = 12_000_000;
+
+    public function __construct(private readonly string $uploadDir, private readonly ImageVariants $variants)
     {
     }
 
@@ -25,7 +28,9 @@ final class UploadService
             throw new ValidationFailed(['file' => 'Envoi échoué : '.$file->getErrorMessage()]);
         }
         $name = $this->name($file->getClientOriginalName(), (string) $file->getMimeType(), (int) $file->getSize(), $kind);
+        $this->checkPixels($kind, @getimagesize($file->getPathname()));
         $file->move($this->uploadDir, $name);
+        $this->variants->generate('/uploads/'.$name);
 
         return '/uploads/'.$name;
     }
@@ -38,10 +43,12 @@ final class UploadService
     {
         $mime = (string) (new \finfo(\FILEINFO_MIME_TYPE))->buffer($bytes);
         $name = $this->name($filename, $mime, \strlen($bytes), $kind);
+        $this->checkPixels($kind, @getimagesizefromstring($bytes));
         if (!is_dir($this->uploadDir)) {
             mkdir($this->uploadDir, 0775, true);
         }
         file_put_contents($this->uploadDir.'/'.$name, $bytes);
+        $this->variants->generate('/uploads/'.$name);
 
         return '/uploads/'.$name;
     }
@@ -58,6 +65,20 @@ final class UploadService
         return $base.'-'.bin2hex(random_bytes(4)).'.'.$ext;
     }
 
+    /** @param array<int|string, mixed>|false $size */
+    private function checkPixels(string $kind, array|false $size): void
+    {
+        if ('image' !== $kind) {
+            return;
+        }
+        if (false === $size) {
+            throw new ValidationFailed(['file' => 'Image illisible.']);
+        }
+        if ($size[0] * $size[1] > self::MAX_PIXELS) {
+            throw new ValidationFailed(['file' => \sprintf('Image trop grande (%d × %d). Maximum : 12 millions de pixels.', $size[0], $size[1])]);
+        }
+    }
+
     /** Copie un fichier local (import) dans le dossier public. */
     public function storeLocal(string $path, ?string $name = null): string
     {
@@ -66,6 +87,7 @@ final class UploadService
         }
         $name ??= basename($path);
         copy($path, $this->uploadDir.'/'.$name);
+        $this->variants->generate('/uploads/'.$name);
 
         return '/uploads/'.$name;
     }

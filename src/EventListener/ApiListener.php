@@ -8,6 +8,7 @@ use App\Exception\ValidationFailed;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -26,7 +27,7 @@ final class ApiListener
     public function onRequest(RequestEvent $event): void
     {
         $r = $event->getRequest();
-        if (!$event->isMainRequest() || !str_starts_with($r->getPathInfo(), '/api/') || $r->isMethodSafe()) {
+        if (!$event->isMainRequest() || !self::isApi($r) || $r->isMethodSafe()) {
             return;
         }
         if (!$this->csrf->isTokenValid(new CsrfToken('api', (string) $r->headers->get('X-CSRF-Token')))) {
@@ -37,7 +38,7 @@ final class ApiListener
     #[AsEventListener(event: KernelEvents::EXCEPTION)]
     public function onException(ExceptionEvent $event): void
     {
-        if (!str_starts_with($event->getRequest()->getPathInfo(), '/api/')) {
+        if (!self::isApi($event->getRequest())) {
             return;
         }
         $e = $event->getThrowable();
@@ -52,5 +53,11 @@ final class ApiListener
             $this->logger->error('Erreur API', ['exception' => $e]);
         }
         $event->setResponse(new JsonResponse($body, $status));
+    }
+
+    /** Le routeur décode l'adresse (« /%61pi/ » mène à « /api/ ») : le contrôle doit porter sur la même forme. */
+    private static function isApi(Request $request): bool
+    {
+        return str_starts_with(rawurldecode($request->getPathInfo()), '/api/');
     }
 }

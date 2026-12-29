@@ -1,3 +1,4 @@
+/* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 
 /** Bouton « Copier » de l'adresse email ; si le presse-papiers est refusé, l'adresse est sélectionnée. */

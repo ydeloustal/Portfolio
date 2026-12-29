@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+{% import 'site/_ui.html.twig' as ui %}
+{% set profile = site_profile() %}
+{% block title %}Page introuvable, {{ profile.name }}{% endblock %}
+{% block head_meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block body %}
+<main id="main" class="lost">
+  <div class="wrap">
+    <p class="k">Erreur 404</p>
+    <h1>{{ 'Cette page n’existe pas, ou plus.'|typo }}</h1>
+    <p class="lead">Le lien est peut-être ancien : le site a changé de forme en décembre 2026. Tout ce qui compte est sur l’accueil.</p>
+    <div class="acts"><a class="pill ink" href="{{ path('home') }}#projets">Voir les projets{{ ui.icon('arrow', 'arr') }}</a><a class="pill" href="{{ path('home') }}#contact">Me contacter</a></div>
+  </div>
+</main>
+{% endblock %}

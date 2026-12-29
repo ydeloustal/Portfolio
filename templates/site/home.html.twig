@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% import 'site/_ui.html.twig' as ui %}
 
-{% set rail = ['Projets', 'Parcours', 'Contact'] %}
+{% set palette = featured|merge(others) %}
 
 {% block meta %}
 <meta property="og:type" content="profile">
@@ -9,154 +9,183 @@
 <meta property="og:description" content="{{ profile.seoDescription }}">
 <meta property="og:url" content="{{ url('home') }}">
 <meta property="og:locale" content="fr_FR">
-{% if profile.photoPath %}<meta property="og:image" content="{{ app.request.schemeAndHttpHost ~ profile.photoPath }}">{% endif %}
-<meta name="twitter:card" content="summary">
-<script type="application/ld+json">{{ {
-  '@context': 'https://schema.org', '@type': 'Person',
-  name: profile.name, jobTitle: profile.headline, url: url('home'), email: 'mailto:' ~ profile.email,
-  image: profile.photoPath ? app.request.schemeAndHttpHost ~ profile.photoPath : null,
-  address: {'@type': 'PostalAddress', addressLocality: profile.city|split(',')|first, addressCountry: 'FR'},
-  sameAs: [profile.githubUrl, profile.linkedinUrl]|filter(v => v)
+<meta property="og:site_name" content="{{ profile.name }}">
+<meta property="og:image" content="{{ absolute_url(asset('images/partage.jpg')) }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ profile.name }}, {{ profile.headline|lcfirst }} : captures de {{ featured|map(p => p.title)|join(', ', ' et ') }}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json" nonce="{{ csp_nonce() }}">{{ {
+  '@context': 'https://schema.org', '@type': 'ProfilePage', url: url('home'),
+  mainEntity: {
+    '@type': 'Person', name: profile.name, jobTitle: profile.headline, description: profile.seoDescription, url: url('home'), email: 'mailto:' ~ profile.email,
+    address: {'@type': 'PostalAddress', addressLocality: profile.city|split(',')|first, addressCountry: 'FR'},
+    sameAs: [profile.githubUrl, profile.linkedinUrl]|filter(v => v)
+  }
 }|json_encode(constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_HEX_TAG'))|raw }}</script>
 {% endblock %}
 
-{% macro tile(p) %}
+{# Une fenêtre de la scène : le site dans son cadre, ou l'écran d'un téléphone pour une application mobile. #}
+{% macro window(p, i) %}
 {% import 'site/_ui.html.twig' as ui %}
-{% set ly = p.layers %}
-<li class="t" style="--pc:{{ p.tint }}"><a class="t-a" href="{{ path('project', {slug: p.slug}) }}" data-pm="{{ p.slug }}" aria-haspopup="dialog">
-  <span class="t-shot">{% if p.image %}<img src="{{ p.image }}" alt="" width="1280" height="800" loading="lazy" decoding="async">{% else %}<span class="t-blank"></span>{% endif %}<span class="t-go" aria-hidden="true">{{ p.previewVerb }}{{ ui.icon('arrow', 'arr') }}</span></span>
-  <span class="t-kind">{{ ui.kmark(p.kind) }}{{ p.kindLabel }}{% if p.date %}<span class="sep" aria-hidden="true">·</span>{{ p.date|date('Y') }}{% endif %}{% if ly %}{{ ui.stk(ly) }}<span class="sr">, couches : {{ ui.layer_names(ly) }}</span>{% endif %}</span>
-  <h3 class="t-title">{{ p.title|typo }}</h3>
-  <span class="t-sum">{{ p.summary|typo }}</span>
-</a></li>
+{% set shots = project_shots(p) %}
+{% set phone = p.kind == 'mobile' ? (shots.tall|first ?: null) : null %}
+{% set shot = phone ?: (shots.wide|first ?: shots.tall|first ?: null) %}
+<div class="win {{ phone ? 'w-phone' : 'w-wide' }}" data-p="{{ p.slug }}" data-slot="{{ i }}" data-scene-target="window" data-action="click->scene#front">
+  <template>{{ ui.verb(p) }} {{ p.title }}</template>
+  {%- if shot %}{{ ui.img_wide(shot, phone ? '340px' : (i ? '680px' : '940px'), i ? 'now' : 'first') }}{% else %}<span class="blank">{{ p.pitch|typo }}</span>{% endif -%}
+</div>
 {% endmacro %}
 
 {% block body %}
 {% set cv_size = profile.cvPath|public_file_size %}
+{% set bio = profile.bio|split('. ', 2) %}
 <main id="main">
-<section class="wrap intro" aria-labelledby="h-intro">
-  <div class="hero">
-    {% set intro = profile.intro|split('. ', 2) %}
-    <h1 id="h-intro">{% if intro|length == 2 %}<span>{{ (intro[0] ~ '.')|typo }}</span> <span>{{ intro[1]|typo }}</span>{% else %}<span>{{ profile.intro ?: profile.name }}</span>{% if not profile.intro %} <span>{{ profile.headline }}</span>{% endif %}{% endif %}</h1>
-    <figure class="stack" aria-labelledby="stack-cap">
-      <figcaption id="stack-cap">Ce que je construis</figcaption>
-      <ol>
-        {%- for s in [
-          {l: 'ui', name: 'Interface web et mobile', techs: 'Vue.js, React, React Native'},
-          {l: 'api', name: 'API', techs: 'Symfony, API Platform, Node.js'},
-          {l: 'db', name: 'Données', techs: 'SQL, MongoDB'},
-        ] -%}
-        <li class="s s-{{ s.l }}">{{ ui.stk([s.l]) }}<b>{{ s.name }}</b><small>{{ s.techs }}</small></li>
-        {%- endfor -%}
-      </ol>
-    </figure>
-  </div>
-  <div class="row">
-    <p class="bio">{{ profile.bio|typo }}</p>
-    <div class="avail">
-      {% if profile.status %}<p class="status"><i aria-hidden="true"></i>{{ profile.status|typo }}</p>{% endif %}
-      {% if profile.searchPeriod or profile.searchField %}
-      <dl class="when">
-        {%- if profile.searchPeriod %}<dt>Période</dt><dd>{{ profile.searchPeriod|typo }}</dd>{% endif -%}
-        {%- if profile.searchField %}<dt>Domaine</dt><dd>{{ profile.searchField|typo }}</dd>{% endif -%}
-      </dl>
-      {% endif %}
-      <div class="cta"><a class="pill ink lg" href="#contact">Me contacter{{ ui.icon('arrow', 'arr') }}</a>{% if profile.cvPath %}<span class="cvl"><a class="link" href="{{ profile.cvPath }}">Télécharger le CV</a><small>PDF{% if cv_size %}, {{ cv_size|typo }}{% endif %}</small></span>{% endif %}</div>
-    </div>
-  </div>
-</section>
-
-<div class="sheet" data-surface="sheet">
-<section class="wrap sec" id="projets" aria-labelledby="h-projets">
-  <div class="sh"><h2 id="h-projets">Projets</h2><p>{{ 'Du plus complet au plus simple. Ouvrez-en un pour l\'essayer.'|typo }}</p></div>
-  <ul class="grid">{% for p in pinned %}{{ _self.tile(p) }}{% endfor %}</ul>
-  {% if minor %}
-  {% set programs = minor|filter(p => p.kind == 'terminal')|length == minor|length %}
-  <div class="grid minor">
-    <div class="t-note">
-      <h3>{{ programs ? 'Premiers programmes' : 'Autres projets' }}</h3>
-      {% if programs %}
-        {% set langs = minor|map(p => p.languages)|reduce((all, l) => all|merge(l), [])|reduce((u, l) => l in u ? u : u|merge([l]), []) %}
-        {% set years = minor|filter(p => p.date)|map(p => p.date|date('Y'))|reduce((u, y) => y in u ? u : u|merge([y]), []) %}
-        {% set live = minor|filter(p => p.previewMode == 'emulator')|length == minor|length %}
-        <p>{{ ('Exercices' ~ (langs ? ' en ' ~ langs|join(', ') : '') ~ (years ? ', ' ~ years|join(' et ') : '') ~ '.' ~ (live ? ' ' ~ ({1: 'Il se lance', 2: 'Les deux se lancent', 3: 'Les trois se lancent'}[minor|length] ?? 'Tous se lancent') ~ ' ici, dans un terminal.' : ''))|typo }}</p>
-      {% endif %}
-    </div>
-    <ul>{% for p in minor %}{{ _self.tile(p) }}{% endfor %}</ul>
-  </div>
-  {% endif %}
-</section>
-
-<section class="wrap sec" id="parcours" aria-labelledby="h-parcours">
-  <div class="sh"><h2 id="h-parcours">Parcours et compétences</h2></div>
-  <ol class="tl">
-    {%- for t in timeline -%}
-    <li{% if t.current %} class="up"{% endif %}><span class="when">{{ t.period|typo }}</span><span class="node" aria-hidden="true"></span><div class="body"><b>{{ t.title|typo }}{% if t.current %}<em>En cours</em>{% endif %}</b>{% if t.description %}<p>{{ t.description|typo }}</p>{% endif %}</div></li>
-    {%- endfor -%}
-  </ol>
-  {% if skills %}
-  <div class="skills">
-    <h3>Compétences</h3>
-    <div class="sk">
-      {%- for category, names in skills -%}
-      {% set ly = names|skill_layers %}
-      <div class="skg"><h4>{% if ly %}{{ ui.stk(ly) }}{% endif %}{{ category|typo }}</h4><ul class="tags">{% for n in names %}<li>{{ n|tech_label }}</li>{% endfor %}</ul></div>
+<section class="hero{{ featured ? '' : ' alone' }}" aria-labelledby="h-intro"{% if featured %} data-controller="scene"{% endif %}>
+  <div class="hero-t">
+    <h1 id="h-intro">{{ (profile.intro ?: profile.name)|typo }}</h1>
+    {% if profile.bio %}<p class="lead">{{ (bio[0] ~ (bio|length == 2 ? '.' : ''))|typo }}</p>{% endif %}
+    {% if profile.status or profile.searchPeriod %}<p class="seek">{% if profile.status %}<b>{{ profile.status|typo }}</b>{% endif %}{% if profile.searchPeriod %}{% if profile.status %}<i>, </i>{% endif %}<span>{{ profile.searchPeriod|typo }}</span>{% endif %}</p>{% endif %}
+    <div class="acts"><a class="pill ink" href="#contact">Me contacter{{ ui.icon('arrow', 'arr') }}</a>{% if profile.cvPath %}<a class="pill" href="{{ profile.cvPath }}">CV en PDF{% if cv_size %}<span class="sr">, {{ cv_size|typo }}</span>{% endif %}</a>{% endif %}</div>
+    {% if featured|length > 1 %}
+    <div class="pick" role="group" aria-label="Projet affiché dans la scène">
+      {%- for p in featured -%}
+      <button type="button" data-p="{{ p.slug }}" data-scene-target="button" data-action="scene#show" aria-pressed="{{ loop.first ? 'true' : 'false' }}">{{ ui.stk(p.layers) }}<b>{{ p.title|typo }}</b><em>{{ (p.languages|slice(0, 1)|merge(p.technologies|slice(0, 1)))|join(', ') }}</em><small>{{ p.pitch|typo }}</small></button>
       {%- endfor -%}
     </div>
+    {% endif %}
+  </div>
+  {% if featured %}
+  {% set p = featured|first %}
+  <div class="scene" data-p="{{ p.slug }}" data-scene-target="stage">
+    {% for f in featured %}{{ _self.window(f, loop.index0) }}{% endfor %}
+    <a class="pill" href="{{ path('project', {slug: p.slug}) }}" data-pm="{{ p.slug }}" data-scene-target="open"><span>{{ ui.verb(p) }} {{ p.title }}</span>{{ ui.icon('arrow', 'arr') }}</a>
   </div>
   {% endif %}
 </section>
-</div>
 
-<section class="band" id="contact" data-surface="band" aria-labelledby="h-contact">
+<div class="sheet"><div class="wrap">
+{% if featured %}
+<section id="projets" aria-labelledby="h-projets">
+  <div class="sh"><h2 id="h-projets">Projets</h2><p>{{ 'D’abord ceux que je montrerais en entretien : le problème, mes choix, et ce que ça donne.'|typo }}</p></div>
+  <div class="stack" data-controller="stack">
+  {% for p in featured %}
+  {% set shots = project_shots(p) %}
+  {% set phones = p.kind == 'mobile' and shots.tall ? shots.tall|slice(0, 2) : [] %}
+  {% set study = p.caseStudy %}
+  <article class="case {{ cycle(['l', 'r'], loop.index0) }}" data-p="{{ p.slug }}">
+    <div class="case-h">
+      <p class="k">{{ ui.kind(p) }}</p>
+      <h3>{{ p.title|typo }}</h3>
+      <p class="pitch">{{ p.pitch|typo }}</p>
+    </div>
+    <div class="case-b">
+      {% if study %}{{ ui.study(study|filter((v, k) => k not in ['Mon rôle', 'La difficulté'])) }}{% else %}<p class="sum">{{ p.summary|typo }}</p>{% endif %}
+      {{ ui.acts(p) }}
+    </div>
+    <div class="case-v{{ phones ? ' phones' }}{{ not phones and shots.tall ? ' both' }}">
+      {%- if phones %}{% for s in phones %}{{ ui.img(s, loop.first ? p.title ~ ' : ' ~ s.label : '', '(max-width: 700px) 70vw, 290px', '', loop.first and loop.parent.loop.first ? 'now') }}{% endfor %}
+      {%- elseif shots.wide %}{{ ui.img(shots.wide|first, 'Capture de ' ~ p.title, '(max-width: 1100px) 100vw, 860px', 'main') }}{% if shots.tall %}{{ ui.img(shots.tall|first, p.title ~ ' sur téléphone', '(max-width: 700px) 62vw, 206px', 'over') }}{% endif %}
+      {%- else %}<span class="blank">{{ p.pitch|typo }}</span>{% endif -%}
+    </div>
+  </article>
+  {% endfor %}
+  </div>
+
+  {% if others %}
+  <div class="others">
+  <h3 class="h-more">{{ others|length == 1 ? 'Et un autre' : 'Et ' ~ ({2: 'deux', 3: 'trois', 4: 'quatre', 5: 'cinq', 6: 'six', 7: 'sept', 8: 'huit', 9: 'neuf'}[others|length] ?? others|length) ~ ' autres' }}</h3>
+  <ul class="more">
+    {%- for p in others -%}
+    {% set shots = project_shots(p) %}{% set shot = shots.wide|first ?: shots.tall|first ?: null %}
+    <li data-p="{{ p.slug }}"><span class="mini">{% if shot %}{{ ui.img(shot, '', '(max-width: 700px) 96px, 168px') }}{% else %}<span class="blank" aria-hidden="true">{{ p.kindLabel }}</span>{% endif %}</span><div><h4><a href="{{ path('project', {slug: p.slug}) }}" data-pm="{{ p.slug }}">{{ p.title|typo }}</a></h4><p>{{ p.pitch|typo }}</p><span class="go" aria-hidden="true">{{ ui.verb(p) }}</span></div></li>
+    {%- endfor -%}
+  </ul>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="pc" id="parcours">
+  <section aria-labelledby="h-parcours"><h2 id="h-parcours">Parcours</h2>
+    {% if bio|length == 2 %}<p class="bio">{{ bio[1]|typo }}</p>{% endif %}
+    <ol class="tl">
+      {%- for t in timeline -%}
+      <li{% if t.current %} class="now"{% endif %}><span>{{ t.period|typo }}</span><div><h3>{{ t.title|typo }}</h3>{% if t.description %}<p>{{ t.description|typo }}</p>{% endif %}</div></li>
+      {%- endfor -%}
+    </ol></section>
+  {% if skills %}
+  <section aria-labelledby="h-skills"><h2 id="h-skills">{{ 'Compétences, et où les vérifier'|typo }}</h2>
+    <div class="sk">
+      {%- for category, names in skills -%}
+      {% set ly = names|skill_layers %}{% set seen = seen_in(names, featured|merge(others)) %}
+      <div class="skg"><h3>{% if ly %}{{ ui.stk(ly) }}{% endif %}{{ category|typo }}</h3><p>{{ names|map(n => n|tech_label)|join(', ') }}</p>{% if seen %}<p class="seen">Vu dans {% for p in seen %}<a href="{{ path('project', {slug: p.slug}) }}" data-pm="{{ p.slug }}">{{ p.title|typo }}</a>{{ loop.last ? '' : (loop.revindex0 == 1 ? ' et ' : ', ') }}{% endfor %}</p>{% endif %}</div>
+      {%- endfor -%}
+    </div></section>
+  {% endif %}
+</div>
+</div></div>
+
+{% set weeks = period_weeks(profile.searchPeriod) %}
+<section class="band" id="contact" aria-labelledby="h-contact">
   <div class="wrap contact">
-    <h2 id="h-contact"><span>{{ 'Un stage à proposer ?'|typo }}</span> <span>Quelques lignes suffisent.</span></h2>
     <div class="c-side">
-      <div class="mailrow" data-controller="copy" data-copy-text-value="{{ profile.email }}"><a class="link mail" href="mailto:{{ profile.email }}" data-copy-target="source">{{ profile.email }}</a><button class="copy" type="button" data-action="copy#copy" data-copy-target="button">{{ ui.icon('check', 'ok-i') }}<span>Copier</span></button><span class="sr" role="status" aria-live="polite" data-copy-target="status"></span></div>
-      <div class="others">
+      <h2 id="h-contact">{{ 'Un stage à proposer ? Quelques lignes suffisent.'|typo }}</h2>
+      <div class="mailrow" data-controller="copy" data-copy-text-value="{{ profile.email }}"><a class="mail" href="mailto:{{ profile.email }}" data-copy-target="source">{{ profile.email }}</a><button class="copy" type="button" data-action="copy#copy" data-copy-target="button">{{ ui.icon('check', 'ok-i') }}<span>Copier</span></button><span class="sr" role="status" data-copy-target="status"></span></div>
+      <div class="acts">
         {%- if profile.linkedinUrl %}<a class="pill" href="{{ profile.linkedinUrl }}" target="_blank" rel="noopener">{{ ui.icon('in') }}LinkedIn<span class="sr"> (nouvel onglet)</span></a>{% endif -%}
         {%- if profile.githubUrl %}<a class="pill" href="{{ profile.githubUrl }}" target="_blank" rel="noopener">{{ ui.icon('gh') }}GitHub<span class="sr"> (nouvel onglet)</span></a>{% endif -%}
-        {%- if profile.cvPath %}<a class="pill" href="{{ profile.cvPath }}">CV<span class="sr"> (PDF)</span></a>{% endif -%}
+        {%- if profile.cvPath %}<a class="pill" href="{{ profile.cvPath }}">CV en PDF</a>{% endif -%}
       </div>
+      {% if profile.searchPeriod or profile.searchField %}
+      <div class="weeks">
+        {% if profile.searchPeriod %}<p><b>{{ profile.searchPeriod|typo }}</b></p>{% endif %}
+        {% if weeks %}<div class="cal" aria-hidden="true">{% for month, n in weeks %}<div><ol>{% for i in 1..n %}<li></li>{% endfor %}</ol>{{ month }}</div>{% endfor %}</div>{% endif %}
+        {% if profile.searchField %}<p>{{ profile.searchField|typo }}</p>{% endif %}
+      </div>
+      {% endif %}
     </div>
-    {% set sent = app.flashes('contact') %}
-    <form class="cform" action="{{ path('contact') }}" method="post" novalidate data-controller="contact" data-action="contact#submit">
+    {# La session n'est lue que si le visiteur en a déjà une : l'accueil n'en crée jamais. #}
+    {% set sent = app.request.hasPreviousSession ? app.flashes('contact') : [] %}
+    {# Une fenêtre de message : à qui, de qui, quoi. Les champs sont des lignes, comme dans une messagerie. #}
+    <form class="cform" action="{{ path('contact') }}" method="post" novalidate aria-labelledby="h-form" data-controller="contact" data-action="contact#submit">
       <input type="hidden" name="_token" value="{{ csrf_token('contact') }}" data-controller="csrf-protection">
-      <div class="cf-head"><h3>Écrire un message</h3><p>Tous les champs sont obligatoires.</p></div>
       <div class="cf-hp" aria-hidden="true"><label for="f-web">Ne pas remplir</label><input id="f-web" name="website" tabindex="-1" autocomplete="off"></div>
-      <div class="f" data-contact-target="field"><label for="f-name">Nom</label><input id="f-name" name="name" autocomplete="name" required maxlength="120" aria-describedby="e-name"><span class="err" id="e-name">Indiquez votre nom.</span></div>
-      <div class="f" data-contact-target="field"><label for="f-mail">Email</label><input id="f-mail" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="180" placeholder="nom@entreprise.fr" aria-describedby="e-mail"><span class="err" id="e-mail">Adresse email invalide.</span></div>
-      <div class="f full" data-contact-target="field"><div class="lab"><label for="f-msg">Message</label><span class="count" aria-hidden="true" data-contact-target="count">0 / 5{{ ' ' }}000</span></div><textarea id="f-msg" name="message" required maxlength="5000" rows="6" placeholder="L’entreprise, le poste, les dates du stage…" aria-describedby="e-msg" data-action="input->contact#count"></textarea><span class="err" id="e-msg">Le message est vide.</span></div>
+      <div class="cf-to"><span class="av" aria-hidden="true"><i></i></span><div><h3 id="h-form">{{ ('Écrire à ' ~ profile.name)|typo }}</h3><p>Trois champs, et je réponds par email.</p></div></div>
+      <div class="field" data-contact-target="field"><label for="f-name">Votre nom</label><input id="f-name" name="name" autocomplete="name" autocapitalize="words" required maxlength="120"><span class="err" id="e-name">Indiquez votre nom.</span></div>
+      <div class="field" data-contact-target="field"><label for="f-mail">Votre email</label><input id="f-mail" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="180" placeholder="nom@entreprise.fr"><span class="err" id="e-mail">Écrivez une adresse complète, comme nom@entreprise.fr.</span></div>
+      <div class="field msg" data-contact-target="field"><label for="f-msg">Votre message</label><textarea id="f-msg" name="message" required maxlength="5000" rows="7" placeholder="{{ 'Bonjour Yoan, nous cherchons un stagiaire pour…'|typo }}" data-action="input->contact#count"></textarea><span class="err" id="e-msg">Écrivez votre message.</span></div>
       <p class="cf-err" role="alert" data-contact-target="error"></p>
-      <div class="foot"><span>Réponse par email. <a href="{{ path('privacy') }}">Données personnelles</a></span><button class="pill acc lg send" type="submit" data-contact-target="button"><span class="send-l">Envoyer le message</span>{{ ui.icon('arrow', 'arr') }}</button></div>
-      <p class="ok{{ sent ? ' on' }}" role="status" tabindex="-1" data-contact-target="ok">{{ ui.icon('check') }}<span>{{ (sent|first ?: 'Message envoyé, merci ! Je vous réponds rapidement.')|typo }}</span></p>
+      <div class="foot"><button class="pill acc send" type="submit" data-contact-target="button"><span class="send-l">Envoyer</span>{{ ui.icon('arrow', 'arr') }}</button><p>Rien n’est partagé. <a href="{{ path('privacy') }}">Vos données</a></p><span class="count" aria-hidden="true" data-contact-target="count"></span></div>
+      <div class="ok{{ sent ? ' on' }}" role="status" tabindex="-1" data-contact-target="ok">
+        <span class="ok-i" aria-hidden="true">{{ ui.icon('check') }}</span>
+        <p>{{ (sent|first ?: 'Message envoyé, merci ! Je vous réponds rapidement.')|typo }}</p>
+        <p class="to" data-contact-target="to"></p>
+        <a class="pill" href="{{ path('home') }}?nouveau#contact" data-action="contact#again">Écrire un autre message</a>
+      </div>
     </form>
   </div>
 </section>
 </main>
 {% endblock %}
 
-{% block footer_class %}fdark{% endblock %}
-
 {% block after %}
-{# Fenêtre de projet : sans JavaScript, chaque vignette reste un lien vers la page du projet. #}
+{# Fenêtre de projet : sans JavaScript, chaque lien mène à la page du projet. #}
 <div hidden>
-{%- for p in pinned|merge(minor) -%}
-{% set ly = p.layers %}
-<template id="pm-{{ p.slug }}"><p class="pm-kind">{{ ui.kmark(p.kind) }}{{ p.kindLabel }}{% if p.date %}<span class="sep" aria-hidden="true">·</span>{{ p.date|date('Y') }}{% endif %}</p><h2 class="pm-title" id="pm-title">{{ p.title|typo }}</h2><p class="pm-lead">{{ p.summary|typo }}</p>{{ ui.acts(p) }}<dl class="pm-facts">{% if ly %}<dt>Couches</dt><dd>{{ ui.stk(ly) }}{{ ui.layer_names(ly) }}</dd>{% endif %}{% if p.technologies %}<dt>Technologies</dt><dd>{{ p.technologies|join(', ') }}</dd>{% endif %}{% if p.languages %}<dt>Langages</dt><dd>{% for l in p.languages %}{{ ui.lang(l) }}{% endfor %}</dd>{% endif %}</dl>{% if p.description %}<div class="doc pm-doc">{{ p.description|markdown_to_html|typo_html }}</div>{% endif %}</template>
+{%- for p in featured|merge(others) -%}
+{% set study = p.caseStudy %}
+<template id="pm-{{ p.slug }}"><p class="k">{{ ui.kind(p) }}</p><h2 class="pm-title" id="pm-title" tabindex="-1">{{ p.title|typo }}</h2><p class="pm-lead">{{ (study ? p.pitch : p.summary)|typo }}</p><div class="acts">{% if p.demoUrl %}<a class="pill site" href="{{ p.demoUrl }}" target="_blank" rel="noopener">Site en ligne{{ ui.icon('ext') }}<span class="sr"> (nouvel onglet)</span></a>{% endif %}{% if p.repoUrl %}<a class="pill" href="{{ p.repoUrl }}" target="_blank" rel="noopener">{{ ui.icon('gh') }}Code<span class="sr"> (nouvel onglet)</span></a>{% endif %}</div><div class="pm-slot"></div>{% if study %}{{ ui.study(study) }}{% endif %}<dl class="facts">{% if p.technologies %}<div><dt>Technologies</dt><dd>{{ p.technologies|join(', ') }}</dd></div>{% endif %}{% if p.languages %}<div><dt>Langages</dt><dd>{{ p.languages|join(', ') }}</dd></div>{% endif %}</dl><a class="pm-full" href="{{ path('project', {slug: p.slug}) }}">Lire la page complète{{ ui.icon('arrow', 'arr') }}</a></template>
 {%- endfor -%}
 </div>
-<dialog class="pm" id="pm" aria-labelledby="pm-title" data-controller="project-window">
-  <div class="pm-top" data-project-window-target="top">
-    <span class="pm-grip" aria-hidden="true"></span>
-    <div class="pm-tabs" role="group" aria-label="Affichage"><button type="button" class="on" data-tab="info" aria-pressed="true">Le projet</button><button type="button" data-tab="view" aria-pressed="false">Aperçu</button></div>
-  </div>
+<dialog class="pm" id="pm" aria-labelledby="pm-title" data-controller="project-window" data-project-window-css-value="{{ asset('styles/window.css') }}">
+  <div class="pm-top" aria-hidden="true"><span class="pm-pos"></span></div>
   <section class="pm-info" aria-label="Le projet">
     <div class="pm-body"></div>
-    <nav class="pm-nav" aria-label="Autres projets"><button type="button" class="pm-prev">{{ ui.icon('arrow') }}<span></span></button><span class="pm-pos"></span><button type="button" class="pm-next"><span></span>{{ ui.icon('arrow') }}</button></nav>
+    <nav class="pm-nav" aria-label="Autres projets"><button type="button" class="pm-prev">{{ ui.icon('arrow') }}<span></span></button><span class="pm-pos" aria-hidden="true"></span><button type="button" class="pm-next"><span></span>{{ ui.icon('arrow') }}</button></nav>
   </section>
   <section class="pm-view" aria-label="Aperçu"></section>
+  <p class="sr" role="status" data-project-window-target="status"></p>
   <button class="pm-x" type="button" aria-label="Fermer" autofocus>{{ ui.icon('x') }}</button>
 </dialog>
-<script type="application/json" id="pdata">{{ windowData|json_encode(constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}</script>
+<script type="application/json" id="pdata" nonce="{{ csp_nonce() }}">{{ windowData|json_encode(constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}</script>
 {% endblock %}

@@ -22,3 +22,8 @@ services:
     twig.markdown.league_common_mark_converter:
         class: League\CommonMark\CommonMarkConverter
         arguments: [{ html_input: escape, allow_unsafe_links: false }]
+
+# Les tests n'écrivent jamais dans les fichiers envoyés de l'installation locale.
+when@test:
+    parameters:
+        app.upload_dir: '%kernel.project_dir%/var/uploads-test'

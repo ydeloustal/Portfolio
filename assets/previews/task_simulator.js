@@ -13,7 +13,7 @@ export function taskSimulatorPreview(p) {
       <div class="phone"><div class="scr"><div class="ts">
         <div class="ts-list" role="list" aria-label="Tâches" aria-live="polite"></div>
         <div class="ts-foot"><button type="button" class="ts-btn">Simuler des ajouts</button>
-          <div class="ts-legend"><span style="color:#BFC6C4">Todo</span><span style="color:#4db5ff">In Progress</span><span style="color:#96f75a">Done</span></div></div>
+          <div class="ts-legend"><span class="todo">Todo</span><span class="in_progress">In Progress</span><span class="done">Done</span></div></div>
       </div></div></div>
       <aside class="netlog" aria-label="Échanges avec l’API">
         <h3>Réseau</h3>

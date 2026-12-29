@@ -1,6 +1,6 @@
 export type FieldType =
   | 'string' | 'text' | 'markdown' | 'html' | 'email' | 'url' | 'int' | 'bool'
-  | 'date' | 'datetime' | 'tags' | 'choice' | 'relation' | 'file' | 'json' | 'color';
+  | 'date' | 'datetime' | 'tags' | 'choice' | 'relation' | 'file' | 'images' | 'json' | 'color';
 
 export interface FieldDef {
   type: FieldType;
@@ -13,6 +13,8 @@ export interface FieldDef {
   resource?: string;
   accept?: 'image' | 'pdf';
   cast?: 'int';
+  /** Valeur d'une case à cocher dans un nouveau formulaire. */
+  default?: boolean;
 }
 
 export interface ResourceDef {
