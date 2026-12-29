@@ -32,6 +32,7 @@ export default class extends Controller {
 
     async submit(event) {
         event.preventDefault();
+        if (this.buttonTarget.getAttribute('aria-disabled') === 'true') return;
         const form = this.element;
         this.okTarget.classList.remove('on');
         this.errorTarget.textContent = '';
@@ -88,12 +89,16 @@ export default class extends Controller {
         err.dataset.text ??= err.textContent;
         err.textContent = message || err.dataset.text;
         field.classList.toggle('bad', bad);
-        this.input(field).setAttribute('aria-invalid', bad ? 'true' : 'false');
+        const input = this.input(field);
+        input.setAttribute('aria-invalid', bad ? 'true' : 'false');
+        // Le message n'est rattaché au champ que s'il y a une erreur : sinon, un lecteur d'écran le lirait dès l'arrivée.
+        if (bad) input.setAttribute('aria-describedby', err.id); else input.removeAttribute('aria-describedby');
     }
 
     busy(on) {
         const b = this.buttonTarget;
-        b.disabled = on;
+        // aria-disabled et non disabled : le bouton garde le focus pendant l'envoi.
+        b.setAttribute('aria-disabled', on ? 'true' : 'false');
         b.classList.toggle('busy', on);
         b.querySelector('.send-l').textContent = on ? 'Envoi…' : 'Envoyer le message';
     }

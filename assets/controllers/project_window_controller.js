@@ -1,22 +1,22 @@
-/* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { coverPreview, framePreview } from '../previews/frame.js';
-import { EMULATORS } from '../previews/emulators.js';
+import { framePreview, shotsPreview } from '../previews/frame.js';
 import { small } from '../previews/shared.js';
 
 /**
- * Fenêtre de projet : les informations à gauche, l'aperçu à essayer à droite ; sur petit écran, une feuille
- * qui monte du bas avec deux onglets. Chaque projet a son adresse (#p-slug) : retour arrière, lien direct.
- * Sans JavaScript, chaque vignette reste un lien vers la page du projet.
+ * Fenêtre de projet : le projet à gauche, l'aperçu à essayer à droite ; sur petit écran, une feuille qui monte
+ * du bas avec deux onglets. Ouverte, elle prend l'adresse de la page du projet : on peut la partager, la recharger
+ * ou revenir en arrière. Sans JavaScript, chaque lien [data-pm] mène simplement à cette page.
  */
 export default class extends Controller {
-    static targets = ['top'];
+    static targets = ['top', 'status'];
+    static values = { css: String };
 
     connect() {
         const dlg = this.element;
         const dataEl = document.getElementById('pdata');
         if (!dataEl || typeof dlg.showModal !== 'function') return;
         this.projects = JSON.parse(dataEl.textContent);
+        this.home = location.pathname + location.search;
         this.body = dlg.querySelector('.pm-body');
         this.view = dlg.querySelector('.pm-view');
         this.info = dlg.querySelector('.pm-info');
@@ -35,7 +35,7 @@ export default class extends Controller {
             const a = e.target.closest('a[data-pm]');
             if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
-            this.open(a.dataset.pm, 'push');
+            this.open(a.dataset.pm, 'push', a.dataset.tab);
         };
         this.onMedia = () => { if (dlg.open && !small.matches) this.live?.start(); };
         addEventListener('popstate', this.onPop);
@@ -49,15 +49,26 @@ export default class extends Controller {
         this.nextB.addEventListener('click', () => this.open(this.nextB.dataset.go, 'replace'));
         this.tabs.forEach((b) => b.addEventListener('click', () => this.setTab(b.dataset.tab)));
         dlg.addEventListener('keydown', (e) => {
-            if (e.target.closest('input, textarea, select, [contenteditable], .seg2, .pm-tabs')) return;
-            if (e.key === 'ArrowLeft') { e.preventDefault(); this.prevB.click(); }
-            if (e.key === 'ArrowRight') { e.preventDefault(); this.nextB.click(); }
+            if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input, textarea, select, [contenteditable], [role="group"]')) return;
+            const go = { ArrowLeft: this.prevB, ArrowRight: this.nextB }[e.key];
+            if (!go) return;
+            e.preventDefault();
+            // Si le focus était dans le contenu remplacé, il passe au titre du nouveau projet au lieu de se perdre.
+            const kept = this.element.contains(e.target) && !this.body.contains(e.target) && !this.view.contains(e.target);
+            this.open(go.dataset.go, 'replace');
+            if (!kept) this.body.querySelector('.pm-title').focus();
         });
         this.dragToClose();
 
-        // Lien direct vers un projet : la fenêtre s'ouvre au chargement.
+        // Les styles de la fenêtre arrivent quand la page est au repos, bien avant le premier clic.
+        (window.requestIdleCallback || setTimeout)(() => this.styles());
+
+        // Lien direct (#p-slug) : la fenêtre s'ouvre au chargement.
         const m = location.hash.match(/^#p-([a-z0-9-]+)$/);
-        if (m && this.projects.p[m[1]]) this.open(m[1], 'none');
+        if (m && this.projects.p[m[1]]) {
+            history.replaceState(null, '', this.home);
+            this.open(m[1], 'push', 'view');
+        }
     }
 
     disconnect() {
@@ -67,55 +78,81 @@ export default class extends Controller {
         this.live?.stop();
     }
 
+    /** Charge window.css une seule fois ; l'ouverture attend sa fin. */
+    styles() {
+        this.ready ??= new Promise((done) => {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = this.cssValue;
+            link.onload = link.onerror = () => done();
+            document.head.append(link);
+        });
+        return this.ready;
+    }
+
     setTab(t) {
         this.element.dataset.tab = t;
-        this.tabs.forEach((b) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        this.tabs.forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === t ? 'true' : 'false'));
         if (t === 'view') this.live?.start();
     }
 
-    render(slug) {
+    async render(slug) {
         const { order, p: all } = this.projects;
         const p = all[slug];
         this.live?.stop();
-        this.element.style.setProperty('--pc', p.pc);
+        this.live = null;
+        this.slug = slug;
+        this.element.dataset.p = slug;
         this.body.replaceChildren(document.getElementById('pm-' + slug).content.cloneNode(true));
         this.info.scrollTop = 0;
-        const i = order.indexOf(slug);
         const n = order.length;
-        const ps = order[(i - 1 + n) % n];
-        const ns = order[(i + 1) % n];
-        this.prevB.dataset.go = ps;
-        this.nextB.dataset.go = ns;
-        this.prevB.querySelector('span').textContent = all[ps].title;
-        this.nextB.querySelector('span').textContent = all[ns].title;
-        this.prevB.setAttribute('aria-label', 'Projet précédent : ' + all[ps].title);
-        this.nextB.setAttribute('aria-label', 'Projet suivant : ' + all[ns].title);
+        const i = order.indexOf(slug);
+        for (const [button, step, word] of [[this.prevB, n - 1, 'précédent'], [this.nextB, 1, 'suivant']]) {
+            const to = order[(i + step) % n];
+            button.dataset.go = to;
+            button.querySelector('span').textContent = all[to].title;
+            button.setAttribute('aria-label', `Projet ${word} : ${all[to].title}`);
+        }
         this.pos.textContent = `${i + 1} / ${n}`;
-        this.tabs[1].textContent = p.tab;
-        const build = p.mode === 'emulator' && EMULATORS[p.slug] ? EMULATORS[p.slug] : p.mode === 'frame' ? framePreview : coverPreview;
-        this.live = build(p);
-        this.view.replaceChildren(this.live.el);
-        if (!small.matches || this.element.dataset.tab === 'view') this.live.start();
+        this.tabs[1].textContent = p.verb;
+        const live = p.mode === 'emulator' ? await this.emulator(p) : (p.mode === 'frame' ? framePreview : shotsPreview)(p);
+        if (this.slug !== slug) return; // un autre projet a été demandé entre-temps
+        this.live = live;
+        this.view.replaceChildren(live.el);
+        if (!small.matches || this.element.dataset.tab === 'view') live.start();
     }
 
-    open(slug, mode) {
-        if (!this.projects.p[slug]) return;
+    /** Programmes reproduits dans la page : leur code n'est téléchargé que si on en ouvre un. */
+    async emulator(p) {
+        const { EMULATORS } = await import('../previews/emulators.js');
+        return (EMULATORS[p.slug] || shotsPreview)(p);
+    }
+
+    async open(slug, mode, tab) {
+        const p = this.projects.p[slug];
+        if (!p) return;
         const dlg = this.element;
-        const first = !dlg.open;
-        if (first) this.setTab('info');
-        this.render(slug);
-        if (first) dlg.showModal();
-        if (mode === 'push') { history.pushState({ pm: slug }, '', '#p-' + slug); this.pushed = true; } else if (mode === 'replace') history.replaceState({ pm: slug }, '', '#p-' + slug);
+        const url = `${this.projects.base}${slug}`;
+        if (mode === 'push') { history.pushState({ pm: slug }, '', url); this.pushed = true; }
+        if (mode === 'replace') history.replaceState({ pm: slug }, '', url);
+        await this.styles();
+        if (!dlg.open) this.setTab(tab || 'info');
+        const rendered = this.render(slug);
+        if (!dlg.open) dlg.showModal();
+        await rendered;
+        this.statusTarget.textContent = `${p.title}, projet ${this.projects.order.indexOf(slug) + 1} sur ${this.projects.order.length}`;
     }
 
     finish() {
+        this.slug = null;
         this.live?.stop();
         this.live = null;
         this.element.close();
+        this.statusTarget.textContent = '';
     }
 
     close() {
-        if (this.pushed) { this.pushed = false; history.back(); } else { history.replaceState(null, '', location.pathname + location.search); this.finish(); }
+        if (this.pushed) { this.pushed = false; history.back(); } else { history.replaceState(null, '', this.home); this.finish(); }
     }
 
     /** Sur mobile, la fenêtre est une feuille : on la ferme en la tirant vers le bas par sa poignée. */

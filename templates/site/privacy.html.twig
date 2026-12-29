@@ -1,21 +1,19 @@
 {% extends 'base.html.twig' %}
-{% block title %}Confidentialité — {{ profile.name }}{% endblock %}
+{% block title %}Confidentialité, {{ profile.name }}{% endblock %}
 {% block description %}Politique de confidentialité du portfolio de {{ profile.name }} : données collectées, durée de conservation et droits RGPD.{% endblock %}
 {% block canonical %}{{ url('privacy') }}{% endblock %}
 {% import 'site/_ui.html.twig' as ui %}
-{% set rail = ['Confidentialité'] %}
-{% set nav_active = -1 %}
 {% block body %}
 {% apply typo_html %}
 <main id="main">
-<div class="phead page-head">
+<div class="phead plain">
   <div class="wrap">
-    <a class="pill sm back" href="{{ path('home') }}">{{ ui.icon('arrow') }}Retour au portfolio</a>
-    <h1 data-crumb="1">Politique de confidentialité</h1>
+    <a class="back" href="{{ path('home') }}">{{ ui.icon('arrow') }}Retour au portfolio</a>
+    <h1>Politique de confidentialité</h1>
     <p class="lead">Conforme au Règlement général sur la protection des données (UE 2016/679). Dernière mise à jour : décembre 2026.</p>
   </div>
 </div>
-<div class="sheet" data-surface="sheet">
+<div class="sheet psheet">
 <article class="wrap"><div class="doc">
 
   <h2>1. Responsable du traitement</h2>
@@ -57,7 +55,7 @@
   <p>Le site est servi exclusivement en HTTPS. L'espace d'administration est protégé par mot de passe, double authentification et limitation des tentatives de connexion.</p>
 
   <h2>9. Réclamation</h2>
-  <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL : <a href="https://www.cnil.fr/fr/plaintes">cnil.fr/fr/plaintes</a>.</p>
+  <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL : <a href="https://www.cnil.fr/fr/plaintes">adresser une plainte sur cnil.fr</a>.</p>
 </div></article>
 </div>
 </main>

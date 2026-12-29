@@ -1,43 +1,41 @@
 {#
   Gabarit du site public. Une page peut définir, hors de ses blocs :
-  - rail : titres repris dans la barre quand ils passent dessous (accueil : les sections ; autres pages : leur titre) ;
-  - bar_base : surface sous la barre en haut de page (« bg » ou « tint ») ;
-  - nav_active : index de la section à marquer dans la navigation (-1 : aucune), au lieu de la suivre au défilement.
+  - palette : projets dont les couleurs servent dans la page (attributs data-p) ;
+  - nav_active : section à marquer dans la navigation (« projets »…) quand la page n'est pas l'accueil.
 #}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-{% set site_title = (profile.name ?: 'Portfolio') ~ (profile.headline ? ' — ' ~ profile.headline : '') %}
+{% set site_title = (profile.name ?: 'Portfolio') ~ (profile.headline ? ', ' ~ profile.headline|lcfirst : '') %}
 <title>{% block title %}{{ site_title }}{% endblock %}</title>
+{% block head_meta %}
 <meta name="description" content="{% block description %}{{ profile.seoDescription }}{% endblock %}">
 <link rel="canonical" href="{% block canonical %}{{ url('home') }}{% endblock %}">
+{% endblock %}
 <meta name="theme-color" content="#f1f1f3">
 {% block meta %}{% endblock %}
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="preload" href="{{ asset('fonts/SchibstedGrotesk-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-<script>(function(){try{var t=localStorage.getItem('theme')}catch(e){}t=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t})()</script>
+<script nonce="{{ csp_nonce() }}">(function(d){try{var t=localStorage.getItem('theme')}catch(e){}d.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');d.classList.add('js')})(document.documentElement)</script>
 <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
-{% block javascripts %}{{ importmap('app') }}{% endblock %}
+{% if palette|default([]) %}<style nonce="{{ csp_nonce() }}">{{ palette_css(palette) }}</style>{% endif %}
+{% block javascripts %}{{ importmap('app', {nonce: csp_nonce()}) }}{% endblock %}
 </head>
 <body{% block body_attrs %}{% endblock %}>
 {{ include('site/_sprite.html.twig') }}
 <a class="skip" href="#main">Aller au contenu</a>
 {% set on_home = app.request.attributes.get('_route') == 'home' %}
-{% set bar_base = bar_base|default('bg') %}
-<header class="top" data-controller="topbar" data-base="{{ bar_base }}" data-on="{{ bar_base }}" data-crumb="0">
+<header class="top" data-controller="nav">
   <div class="wrap bar">
-    <a class="brand" href="{{ path('home') }}"><span class="mark" aria-hidden="true"></span><span class="tslot"><span class="who">{{ profile.name }}</span><span class="crumb" aria-hidden="true"><span class="rail">{% for r in rail|default([]) %}<span>{{ r|typo }}</span>{% endfor %}</span></span></span></a>
-    <nav class="seg" aria-label="Sections"{% if nav_active is defined %} data-active="{{ nav_active }}"{% endif %}><span class="thumb" aria-hidden="true"></span>
+    <a class="brand" href="{{ path('home') }}"{% if on_home %} aria-current="page"{% endif %}><span class="mark" aria-hidden="true"></span>{{ profile.name }}</a>
+    <nav aria-label="Sections">
       {%- for id, label in {projets: 'Projets', parcours: 'Parcours', contact: 'Contact'} -%}
-        <a href="{{ on_home ? '' : path('home') }}#{{ id }}">{{ label }}</a>
+        <a href="{{ on_home ? '' : path('home') }}#{{ id }}"{% if nav_active|default('') == id %} aria-current="true"{% endif %}>{{ label }}</a>
       {%- endfor -%}
     </nav>
-    <div class="tools">
-      {%- if profile.cvPath %}<a class="pill sm" href="{{ profile.cvPath }}">CV<span class="sr"> (PDF)</span></a>{% endif -%}
-      <button class="theme" type="button" data-controller="theme" data-action="theme#toggle" aria-label="Changer de thème"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5Z" fill="currentColor"/></svg></button>
-    </div>
+    <button class="theme" type="button" data-controller="theme" data-action="theme#toggle" aria-label="Changer de thème"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5Z" fill="currentColor"/></svg></button>
   </div>
 </header>
 {% block body %}{% endblock %}

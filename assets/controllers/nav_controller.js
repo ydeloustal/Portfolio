@@ -1,0 +1,27 @@
+import { Controller } from '@hotwired/stimulus';
+
+/** Barre du haut : marque la section lue (accueil) et se détache du fond dès qu'on défile. */
+export default class extends Controller {
+    connect() {
+        this.links = [...this.element.querySelectorAll('nav a')].filter((a) => a.pathname === location.pathname && a.hash);
+        this.sections = this.links.map((a) => document.getElementById(a.hash.slice(1)));
+        let raf = 0;
+        this.onScroll = () => { raf ||= requestAnimationFrame(() => { raf = 0; this.update(); }); };
+        addEventListener('scroll', this.onScroll, { passive: true });
+        this.update();
+    }
+
+    disconnect() {
+        removeEventListener('scroll', this.onScroll);
+    }
+
+    update() {
+        this.element.classList.toggle('lined', scrollY > 8);
+        if (!this.links.length) return;
+        const line = innerHeight * 0.35;
+        let active = -1;
+        this.sections.forEach((s, i) => { if (s && s.getBoundingClientRect().top < line) active = i; });
+        if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) active = this.links.length - 1;
+        this.links.forEach((a, i) => (i === active ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+    }
+}

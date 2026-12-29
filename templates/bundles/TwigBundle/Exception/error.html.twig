@@ -1,0 +1,23 @@
+{# Panne du site : cette page n'utilise ni la base de données ni JavaScript. #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Le site a un problème</title>
+<link rel="icon" href="/favicon.png" type="image/png">
+<script nonce="{{ csp_nonce() }}">document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'</script>
+<link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+</head>
+<body>
+<main id="main" class="lost">
+  <div class="wrap">
+    <p class="k">Erreur {{ status_code }}</p>
+    <h1>{{ status_code >= 500 ? 'Le site a un problème.' : 'Cette demande ne peut pas aboutir.' }}</h1>
+    <p class="lead">{{ status_code >= 500 ? 'Ce n’est pas de votre fait. Réessayez dans quelques minutes, ou écrivez-moi.' : 'Revenez à l’accueil et réessayez.' }}</p>
+    <div class="acts"><a class="pill ink" href="/">Retour à l’accueil</a><a class="pill" href="mailto:contact@ydeloustal.fr">contact@ydeloustal.fr</a></div>
+  </div>
+</main>
+</body>
+</html>

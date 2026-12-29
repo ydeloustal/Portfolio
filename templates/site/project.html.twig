@@ -2,55 +2,84 @@
 {% import 'site/_ui.html.twig' as ui %}
 
 {% set p = project %}
-{% set rail = [p.title|replace({"'": '’'})] %}
-{% set bar_base = 'tint' %}
-{% set nav_active = 0 %}
+{% set palette = next ? [p, next] : [p] %}
+{% set nav_active = 'projets' %}
+{% set page_url = url('project', {slug: p.slug}) %}
+{% set page_title = p.title ~ ', ' ~ p.kindLabel|lcfirst ~ ' par ' ~ profile.name %}
 
-{% block title %}{{ p.title }} — {{ profile.name }}{% endblock %}
-{% block description %}{{ p.summary }}{% endblock %}
-{% block canonical %}{{ url('project', {slug: p.slug}) }}{% endblock %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block description %}{{ p.pitch }}{% if p.technologies %} {{ p.technologies|slice(0, 3)|join(', ') }}.{% endif %}{% endblock %}
+{% block canonical %}{{ page_url }}{% endblock %}
 {% block meta %}
 <meta property="og:type" content="article">
-<meta property="og:title" content="{{ p.title }} — {{ profile.name }}">
-<meta property="og:description" content="{{ p.summary }}">
-<meta property="og:url" content="{{ url('project', {slug: p.slug}) }}">
+<meta property="og:title" content="{{ page_title }}">
+<meta property="og:description" content="{{ p.pitch }}">
+<meta property="og:url" content="{{ page_url }}">
 <meta property="og:locale" content="fr_FR">
-{% if p.image %}<meta property="og:image" content="{{ app.request.schemeAndHttpHost ~ p.image }}">{% endif %}
+<meta property="og:site_name" content="{{ profile.name }}">
+<meta property="og:image" content="{{ url('project_share', {slug: p.slug}) }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Capture de {{ p.title }}">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json" nonce="{{ csp_nonce() }}">{{ {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {'@type': p.kind == 'interactive' ? 'CreativeWork' : 'SoftwareApplication', name: p.title, description: p.summary, url: page_url,
+     author: {'@type': 'Person', name: profile.name, url: url('home')}, inLanguage: 'fr', image: url('project_share', {slug: p.slug}),
+     dateCreated: p.date ? p.date|date('Y-m-d') : null, applicationCategory: p.kind == 'interactive' ? null : p.kindLabel, keywords: p.technologies|merge(p.languages)|join(', ')}|filter(v => v is not null),
+    {'@type': 'BreadcrumbList', itemListElement: [
+      {'@type': 'ListItem', position: 1, name: 'Projets', item: url('home') ~ '#projets'},
+      {'@type': 'ListItem', position: 2, name: p.title, item: page_url}
+    ]}
+  ]
+}|json_encode(constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_HEX_TAG'))|raw }}</script>
 {% endblock %}
 
-{% block body_attrs %} class="proj" style="--pc:{{ p.tint }}"{% endblock %}
+{% block body_attrs %} class="proj" data-p="{{ p.slug }}"{% endblock %}
 
 {% block body %}
-{% set ly = p.layers %}
+{% set shots = project_shots(p) %}
+{% set study = p.caseStudy %}
+{% set phones = p.kind == 'mobile' and shots.tall ? shots.tall|slice(0, 3) : [] %}
 <main id="main">
-<div class="phead" data-surface="tint">
+<div class="phead">
   <div class="wrap">
-    <a class="pill sm back" href="{{ path('home') }}#projets">{{ ui.icon('arrow') }}Tous les projets</a>
-    <h1 data-crumb="1">{{ p.title|typo }}</h1>
-    <p class="lead">{{ p.summary|typo }}</p>
-    {{ ui.acts(p) }}
-    <dl class="facts">
-      {%- if p.date %}<div><dt>Année</dt><dd>{{ p.date|date('Y') }}</dd></div>{% endif -%}
-      {%- if ly %}<div class="ly"><dt>Couches</dt><dd>{{ ui.stk(ly) }}{{ ui.layer_names(ly) }}</dd></div>{% endif -%}
-      {%- if p.technologies %}<div><dt>Technologies</dt><dd>{{ p.technologies|join(', ') }}</dd></div>{% endif -%}
-      {%- if p.languages %}<div><dt>Langages</dt><dd>{% for l in p.languages %}{{ ui.lang(l) }}{% endfor %}</dd></div>{% endif -%}
-    </dl>
+    <a class="back" href="{{ path('home') }}#projets">{{ ui.icon('arrow') }}Tous les projets</a>
+    <h1>{{ p.title|typo }}</h1>
+    <p class="lead">{{ p.pitch|typo }}</p>
+    {{ ui.acts(p, true) }}
   </div>
 </div>
-<div class="sheet" data-surface="sheet">
-  <div class="wrap">
-    {% if p.image %}<figure class="cover"><img src="{{ p.image }}" alt="Capture de {{ p.title }}" width="1280" height="800"></figure>{% endif %}
-    <article class="doc">
-      {{ p.description ? p.description|markdown_to_html|typo_html : ('<p>' ~ p.summary|typo ~ '</p>')|raw }}
-    </article>
-    {% if next %}
-    <a class="next" href="{{ path('project', {slug: next.slug}) }}" style="--pc:{{ next.tint }}">
-      <div><small>Projet suivant{{ ui.icon('arrow', 'arr') }}</small><b>{{ next.title|typo }}</b><p>{{ next.summary|typo }}</p></div>
-      {% if next.image %}<span class="shot"><img src="{{ next.image }}" alt="" width="1280" height="800" loading="lazy"></span>{% endif %}
-    </a>
+{% if phones or shots.wide %}
+<div class="pvisual"><div class="wrap">
+  {%- if phones %}<div class="trio">{% for s in phones %}{{ ui.img(s, p.title ~ ' : ' ~ s.label, '(max-width: 700px) 45vw, 300px', '', loop.first) }}{% endfor %}</div>
+  {%- else %}{{ ui.img(shots.wide|first, 'Capture de ' ~ p.title, '(max-width: 1280px) 92vw, 1120px', 'cover', true) }}{% endif -%}
+</div></div>
+{% endif %}
+<div class="sheet psheet"><div class="wrap pcols">
+  <dl class="facts">
+    {%- if p.date %}<div><dt>Année</dt><dd>{{ p.date|date('Y') }}</dd></div>{% endif -%}
+    <div><dt>Type</dt><dd>{{ p.kindLabel }}</dd></div>
+    {%- if p.technologies %}<div><dt>Technologies</dt><dd>{{ p.technologies|join(', ') }}</dd></div>{% endif -%}
+    {%- if p.languages %}<div><dt>Langages</dt><dd>{{ p.languages|join(', ') }}</dd></div>{% endif -%}
+  </dl>
+  <div class="ptext">
+    {% if study %}
+    <section aria-labelledby="h-study"><h2 id="h-study">Étude de cas</h2>{{ ui.study(study) }}</section>
     {% endif %}
+    {% set gallery = shots.wide|slice(phones ? 0 : 1)|merge(shots.tall|slice(phones ? 3 : 0)) %}
+    {% if gallery %}
+    <section aria-labelledby="h-shots"><h2 id="h-shots">Captures</h2>
+      <ul class="shots">{% for s in gallery %}<li class="{{ s.height > s.width ? 'tall' : 'wide' }}"><figure>{{ ui.img(s, p.title ~ ' : ' ~ s.label, s.height > s.width ? '(max-width: 700px) 45vw, 260px' : '(max-width: 700px) 92vw, 720px') }}<figcaption>{{ s.label|typo }}</figcaption></figure></li>{% endfor %}</ul></section>
+    {% endif %}
+    <section aria-labelledby="h-detail"><h2 id="h-detail">{{ study ? 'En détail' : 'Le projet' }}</h2>
+      <div class="doc">{{ p.description ? p.description|markdown_to_html|typo_html : ('<p>' ~ p.summary|typo ~ '</p>')|raw }}</div></section>
   </div>
+</div>
+{% if next %}
+<div class="wrap"><a class="next" href="{{ path('project', {slug: next.slug}) }}" data-p="{{ next.slug }}"><small>Projet suivant</small><b>{{ next.title|typo }}{{ ui.icon('arrow', 'arr') }}</b><span>{{ next.pitch|typo }}</span></a></div>
+{% endif %}
 </div>
 </main>
 {% endblock %}

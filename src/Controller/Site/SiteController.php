@@ -8,19 +8,27 @@ use App\Entity\Skill;
 use App\Entity\TimelineItem;
 use App\Exception\ValidationFailed;
 use App\Service\MessageService;
+use App\Service\ShareImage;
+use App\Twig\AppExtension;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Asset\Packages;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class SiteController extends AbstractController
 {
-    public function __construct(private readonly EntityManagerInterface $em)
+    private const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
+    /** Nombre de projets ouverts en grand sur l'accueil. */
+    private const FEATURED = 3;
+
+    public function __construct(private readonly EntityManagerInterface $em, private readonly AppExtension $twig)
     {
     }
 
@@ -32,43 +40,54 @@ final class SiteController extends AbstractController
         foreach ($this->em->getRepository(Skill::class)->findBy([], ['position' => 'ASC', 'id' => 'ASC']) as $s) {
             $skills[$s->category][] = $s->name;
         }
-        $pinned = array_values(array_filter($projects, static fn (Project $p) => $p->pinned));
-        $minor = array_values(array_filter($projects, static fn (Project $p) => !$p->pinned));
+        [$featured, $others] = $this->split($projects);
 
-        $response = $this->render('site/home.html.twig', [
+        return $this->render('site/home.html.twig', [
             'profile' => $this->profile(),
-            'pinned' => $pinned,
-            'minor' => $minor,
+            'featured' => $featured,
+            'others' => $others,
             'skills' => $skills,
             'timeline' => $this->em->getRepository(TimelineItem::class)->findBy([], ['position' => 'ASC', 'id' => 'ASC']),
             // Données de la fenêtre de projet, dans l'ordre d'affichage (assets/controllers/project_window_controller.js)
-            'windowData' => $this->windowData([...$pinned, ...$minor], $request),
+            'windowData' => $this->windowData([...$featured, ...$others], $request),
         ]);
-        $response->setPublic()->setMaxAge(0)->setSharedMaxAge(300);
-
-        return $response;
     }
 
-    /** Page d'un projet : la version sans JavaScript de la fenêtre, et l'adresse à partager. */
-    #[Route('/projets/{slug}', name: 'project', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], methods: ['GET'])]
+    /** Page d'un projet : la version sans JavaScript de la fenêtre, l'étude de cas complète et l'adresse à partager. */
+    #[Route('/projets/{slug}', name: 'project', requirements: ['slug' => self::SLUG], methods: ['GET'])]
     public function project(string $slug): Response
     {
-        $projects = $this->publishedProjects();
-        // Même ordre que l'accueil : les projets mis en avant, puis les autres.
-        usort($projects, static fn (Project $a, Project $b) => (int) $b->pinned <=> (int) $a->pinned);
+        $projects = array_merge(...$this->split($this->publishedProjects()));
         $i = array_search($slug, array_map(static fn (Project $p) => $p->slug, $projects), true);
         if (false === $i) {
             throw $this->createNotFoundException();
         }
 
-        $response = $this->render('site/project.html.twig', [
+        return $this->render('site/project.html.twig', [
             'profile' => $this->profile(),
             'project' => $projects[$i],
             'next' => \count($projects) > 1 ? $projects[($i + 1) % \count($projects)] : null,
         ]);
-        $response->setPublic()->setMaxAge(0)->setSharedMaxAge(300);
+    }
 
-        return $response;
+    /** Image de partage d'un projet (Open Graph, 1200 × 630), créée à la première demande puis gardée sur le disque. */
+    #[Route('/projets/{slug}/partage.jpg', name: 'project_share', requirements: ['slug' => self::SLUG], methods: ['GET'])]
+    public function share(string $slug, ShareImage $images, Packages $assets): Response
+    {
+        $project = $this->em->getRepository(Project::class)->findOneBy(['slug' => $slug, 'published' => true]) ?? throw $this->createNotFoundException();
+        $file = $images->file($project);
+        if (null === $file) {
+            return $this->redirect($assets->getUrl('images/partage.jpg'));
+        }
+
+        return $this->file($file, 'partage.jpg', ResponseHeaderBag::DISPOSITION_INLINE)->setPublic()->setMaxAge(86400);
+    }
+
+    /** Une adresse qu'on tape à la main : les projets sont sur l'accueil. */
+    #[Route('/projets', name: 'projects', methods: ['GET'])]
+    public function projects(): RedirectResponse
+    {
+        return $this->redirect('/#projets', 301);
     }
 
     #[Route('/contact', name: 'contact', methods: ['POST'])]
@@ -108,8 +127,7 @@ final class SiteController extends AbstractController
     #[Route('/sitemap.xml', name: 'sitemap', methods: ['GET'], format: 'xml')]
     public function sitemap(): Response
     {
-        $last = $this->em->createQuery('SELECT MAX(p.date) FROM '.Project::class.' p')->getSingleScalarResult();
-        $res = $this->render('site/sitemap.xml.twig', ['lastmod' => $last ? substr((string) $last, 0, 10) : null, 'projects' => $this->publishedProjects()]);
+        $res = $this->render('site/sitemap.xml.twig', ['projects' => $this->publishedProjects()]);
         $res->headers->set('Content-Type', 'application/xml; charset=UTF-8');
 
         return $res;
@@ -149,33 +167,49 @@ final class SiteController extends AbstractController
     }
 
     /**
+     * Les trois premiers projets épinglés ouvrent l'accueil ; les autres suivent, épinglés d'abord.
+     *
      * @param list<Project> $projects
      *
-     * @return array{order: list<string>, p: array<string, array<string, string|null>>}
+     * @return array{list<Project>, list<Project>}
+     */
+    private function split(array $projects): array
+    {
+        $pinned = array_values(array_filter($projects, static fn (Project $p) => $p->pinned));
+        $rest = array_values(array_filter($projects, static fn (Project $p) => !$p->pinned));
+
+        return [\array_slice($pinned, 0, self::FEATURED), [...\array_slice($pinned, self::FEATURED), ...$rest]];
+    }
+
+    /**
+     * @param list<Project> $projects
+     *
+     * @return array{base: string, order: list<string>, p: array<string, array<string, mixed>>}
      */
     private function windowData(array $projects, Request $request): array
     {
-        $tabs = ['web' => 'Aperçu', 'mobile' => 'Essayer l’app', 'interactive' => 'Jouer', 'terminal' => 'Lancer'];
-        $data = ['order' => [], 'p' => []];
+        $data = ['base' => $this->generateUrl('projects').'/', 'order' => [], 'p' => []];
         foreach ($projects as $p) {
             $mode = $p->previewMode();
             $host = null !== $p->demoUrl ? (string) parse_url($p->demoUrl, \PHP_URL_HOST) : '';
             // Le portfolio s'affiche lui-même : sur le même domaine, le cadre charge la page d'accueil locale.
             $frame = $host === $request->getHost() ? $this->generateUrl('home') : $p->demoUrl;
+            $shots = 'cover' === $mode ? $this->twig->shots($p) : ['wide' => [], 'tall' => []];
             $data['order'][] = $p->slug;
             $data['p'][$p->slug] = [
                 'slug' => $p->slug,
                 'title' => str_replace("'", '’', $p->title),
                 'kind' => $p->kind,
                 'mode' => $mode,
-                'tab' => 'cover' === $mode ? 'Aperçu' : ($tabs[$p->kind] ?? 'Aperçu'),
-                'pc' => $p->tint(),
+                'verb' => $p->previewVerb(),
                 'frame' => 'frame' === $mode ? $frame : null,
                 'open' => $p->demoUrl,
                 'host' => $host,
-                'cover' => $p->image,
                 'repo' => $p->repoUrl,
                 'note' => $p->previewNote,
+                'pitch' => str_replace("'", '’', $p->pitch()),
+                // Une application mobile montre d'abord son téléphone, les autres leur grand écran.
+                'shots' => 'mobile' === $p->kind ? [...$shots['tall'], ...$shots['wide']] : [...$shots['wide'], ...$shots['tall']],
             ];
         }
 

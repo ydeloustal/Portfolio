@@ -2,20 +2,25 @@
 
 namespace App\Twig;
 
+use App\Entity\Profile;
+use App\Entity\Project;
+use App\Security\CspNonce;
+use App\Service\ImageVariants;
+use App\Service\Palette;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Twig\Attribute\AsTwigFilter;
+use Twig\Attribute\AsTwigFunction;
 
 final class AppExtension
 {
-    public function __construct(#[Autowire('%kernel.project_dir%/public')] private readonly string $publicDir)
-    {
+    public function __construct(
+        #[Autowire('%kernel.project_dir%/public')] private readonly string $publicDir,
+        private readonly CspNonce $nonce,
+        private readonly ImageVariants $images,
+        private readonly EntityManagerInterface $em,
+    ) {
     }
-
-    private const LANG_CLASSES = [
-        'vue' => 'l-vue', 'php' => 'l-php', 'javascript' => 'l-js', 'js' => 'l-js', 'typescript' => 'l-ts',
-        'python' => 'l-py', 'twig' => 'l-twig', 'html' => 'l-html', 'css' => 'l-css', 'react native' => 'l-rn',
-        'react' => 'l-rn', 'c#' => 'l-cs', 'json' => 'l-json',
-    ];
 
     private const TECH_LABELS = [
         'html' => 'HTML', 'css' => 'CSS', 'scss' => 'SCSS', 'javascript' => 'JavaScript', 'typescript' => 'TypeScript',
@@ -67,6 +72,118 @@ final class AppExtension
         }
 
         return $layers;
+    }
+
+    #[AsTwigFunction('csp_nonce')]
+    public function cspNonce(): string
+    {
+        return $this->nonce->get();
+    }
+
+    /** Profil public, pour les pages qui ne passent pas par SiteController (404). */
+    #[AsTwigFunction('site_profile')]
+    public function siteProfile(): Profile
+    {
+        return $this->em->getRepository(Profile::class)->findOneBy([], ['id' => 'ASC']) ?? new Profile();
+    }
+
+    /**
+     * Couleurs des projets d'une page, à écrire dans une balise <style> portant le nonce.
+     *
+     * @param iterable<Project> $projects
+     */
+    #[AsTwigFunction('palette_css', isSafe: ['html'])]
+    public function paletteCss(iterable $projects): string
+    {
+        $colors = [];
+        foreach ($projects as $p) {
+            $colors[$p->slug] = $p->color;
+        }
+
+        return Palette::css($colors);
+    }
+
+    /** @return array{src: string, srcset: string, width: int, height: int}|null */
+    #[AsTwigFunction('image')]
+    public function image(?string $path): ?array
+    {
+        return null === $path ? null : $this->images->describe($path);
+    }
+
+    /**
+     * Captures d'un projet, séparées en « larges » (ordinateur) et « hautes » (téléphone).
+     *
+     * @return array{wide: list<array{src: string, srcset: string, width: int, height: int, label: string}>, tall: list<array{src: string, srcset: string, width: int, height: int, label: string}>}
+     */
+    #[AsTwigFunction('project_shots')]
+    public function shots(Project $p): array
+    {
+        $out = ['wide' => [], 'tall' => []];
+        foreach ([['src' => (string) $p->image, 'label' => 'Vue d’ensemble'], ...($p->screens ?? [])] as $s) {
+            if ($img = $this->images->describe($s['src'])) {
+                $out[$img['height'] > $img['width'] ? 'tall' : 'wide'][] = $img + ['label' => $s['label']];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Projets où l'on peut vérifier un groupe de compétences, les plus concernés d'abord.
+     *
+     * @param list<string>  $names
+     * @param list<Project> $projects
+     *
+     * @return list<Project>
+     */
+    #[AsTwigFunction('seen_in')]
+    public function seenIn(array $names, array $projects, int $max = 3): array
+    {
+        $key = static function (string $n): string {
+            $n = (string) preg_replace('/[^a-z0-9#]/', '', mb_strtolower($n));
+
+            return ['vue' => 'vuejs', 'restapi' => 'apirest', 'rest' => 'apirest', 'mariadb' => 'sql', 'mysql' => 'sql', 'sqlite' => 'sql', 'postgresql' => 'sql'][$n] ?? $n;
+        };
+        $wanted = array_map($key, $names);
+        $score = [];
+        foreach ($projects as $i => $p) {
+            // « HTML/CSS » compte pour les deux.
+            $techs = array_merge(...array_map(static fn (string $t) => array_map($key, explode('/', $t)), [...$p->technologies, ...$p->languages, '']));
+            $score[$i] = \count(array_intersect($wanted, array_unique($techs)));
+        }
+        $score = array_filter($score);
+        arsort($score); // tri stable : à égalité, l'ordre d'affichage des projets est gardé
+
+        return array_map(static fn (int $i) => $projects[$i], \array_slice(array_keys($score), 0, $max));
+    }
+
+    /**
+     * Semaines d'une période écrite en français (« 12 avril → 2 août 2027 »), comptées par mois de début de semaine.
+     *
+     * @return array<string, int>|null null si le texte ne contient pas deux dates lisibles
+     */
+    #[AsTwigFunction('period_weeks')]
+    public function periodWeeks(string $period): ?array
+    {
+        $months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+        $text = (string) preg_replace('/[\s\x{00A0}\x{202F}]+/u', ' ', $period);
+        $re = '(\d{1,2})(?:er)? ('.implode('|', $months).')(?: (\d{4}))?';
+        if (!preg_match("/$re.*?$re/iu", $text, $m) || '' === ($m[6] ?? '')) {
+            return null;
+        }
+        $date = static fn (string $d, string $month, string $y) => new \DateTimeImmutable(\sprintf('%d-%02d-%02d', $y, 1 + (int) array_search(mb_strtolower($month), $months, true), $d));
+        $from = $date($m[1], $m[2], $m[3] ?: $m[6]);
+        $weeks = intdiv((int) $from->diff($date($m[4], $m[5], $m[6]))->format('%r%a'), 7);
+        if ($weeks < 1 || $weeks > 60) {
+            return null;
+        }
+        $out = [];
+        for ($i = 0; $i < $weeks; ++$i) {
+            $month = $months[(int) $from->modify("+$i weeks")->format('n') - 1];
+            $out[$month] = ($out[$month] ?? 0) + 1;
+        }
+
+        return $out;
     }
 
     /** Taille lisible d'un fichier public (« 92 Ko »), ou null s'il n'existe pas en local. */
@@ -131,10 +248,10 @@ final class AppExtension
         return (string) preg_replace('/\b(\d{1,2})(e|er|re)(?=[\s\x{00A0}])/u', '$1<sup>$2</sup>', $s);
     }
 
-    /** Classe CSS de la pastille de couleur d'un langage. */
-    #[AsTwigFilter('lang_class')]
-    public function langClass(string $lang): string
+    /** « Développeur web » au milieu d'une phrase : « développeur web ». */
+    #[AsTwigFilter('lcfirst')]
+    public function lcfirst(string $s): string
     {
-        return self::LANG_CLASSES[mb_strtolower(trim($lang))] ?? 'l-other';
+        return mb_strtolower(mb_substr($s, 0, 1)).mb_substr($s, 1);
     }
 }

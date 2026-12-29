@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>{{ url('home') }}</loc>{% if lastmod %}<lastmod>{{ lastmod }}</lastmod>{% endif %}<priority>1.0</priority></url>
+{% set last = projects|map(p => p.updatedAt)|filter(d => d)|reduce((max, d) => max is null or d > max ? d : max) %}
+  <url><loc>{{ url('home') }}</loc>{% if last %}<lastmod>{{ last|date('Y-m-d') }}</lastmod>{% endif %}</url>
 {% for p in projects %}
-  <url><loc>{{ url('project', {slug: p.slug}) }}</loc><priority>0.6</priority></url>
+  <url><loc>{{ url('project', {slug: p.slug}) }}</loc>{% if p.updatedAt %}<lastmod>{{ p.updatedAt|date('Y-m-d') }}</lastmod>{% endif %}</url>
 {% endfor %}
-  <url><loc>{{ url('privacy') }}</loc><priority>0.3</priority></url>
+  <url><loc>{{ url('privacy') }}</loc></url>
 </urlset>
