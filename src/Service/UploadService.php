@@ -17,7 +17,7 @@ final class UploadService
     /** Au-delà, décoder l'image dépasserait la mémoire de PHP sur le serveur (4 octets par pixel). */
     private const MAX_PIXELS = 12_000_000;
 
-    public function __construct(private readonly string $uploadDir)
+    public function __construct(private readonly string $uploadDir, private readonly ImageVariants $variants)
     {
     }
 
@@ -30,6 +30,7 @@ final class UploadService
         $name = $this->name($file->getClientOriginalName(), (string) $file->getMimeType(), (int) $file->getSize(), $kind);
         $this->checkPixels($kind, @getimagesize($file->getPathname()));
         $file->move($this->uploadDir, $name);
+        $this->variants->generate('/uploads/'.$name);
 
         return '/uploads/'.$name;
     }
@@ -47,6 +48,7 @@ final class UploadService
             mkdir($this->uploadDir, 0775, true);
         }
         file_put_contents($this->uploadDir.'/'.$name, $bytes);
+        $this->variants->generate('/uploads/'.$name);
 
         return '/uploads/'.$name;
     }
@@ -85,6 +87,7 @@ final class UploadService
         }
         $name ??= basename($path);
         copy($path, $this->uploadDir.'/'.$name);
+        $this->variants->generate('/uploads/'.$name);
 
         return '/uploads/'.$name;
     }

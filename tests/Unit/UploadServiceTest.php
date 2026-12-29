@@ -3,6 +3,7 @@
 namespace App\Tests\Unit;
 
 use App\Exception\ValidationFailed;
+use App\Service\ImageVariants;
 use App\Service\UploadService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -26,7 +27,7 @@ final class UploadServiceTest extends TestCase
 
     public function testImageIsRenamedAndTypedFromItsContent(): void
     {
-        $path = (new UploadService($this->dir))->storeBytes(self::png(4, 4), '../../Ma Capture.php', 'image');
+        $path = (new UploadService($this->dir, new ImageVariants($this->dir)))->storeBytes(self::png(4, 4), '../../Ma Capture.php', 'image');
         self::assertMatchesRegularExpression('#^/uploads/ma-capture-[0-9a-f]{8}\.png$#', $path);
     }
 
@@ -45,7 +46,7 @@ final class UploadServiceTest extends TestCase
     public function testRefusedFiles(string $bytes, string $kind, string $message): void
     {
         try {
-            (new UploadService($this->dir))->storeBytes($bytes, 'fichier.png', $kind);
+            (new UploadService($this->dir, new ImageVariants($this->dir)))->storeBytes($bytes, 'fichier.png', $kind);
             self::fail('Le fichier aurait dû être refusé.');
         } catch (ValidationFailed $e) {
             self::assertStringContainsString($message, implode(' ', $e->errors));

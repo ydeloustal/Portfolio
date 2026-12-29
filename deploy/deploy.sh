@@ -33,7 +33,7 @@ set -Eeuo pipefail
 APP="$1"; R="$APP/releases/$2"
 PREVIOUS="$(readlink "$APP/current" || true)"
 # Échec avant la bascule : le site n'a pas bougé, et la release ratée ne doit pas compter parmi celles qu'on garde.
-trap 'echo "✗ Échec avant la bascule : release $2 supprimée, le site n’a pas changé" >&2; cd /; sudo rm -rf "$R"' ERR
+trap 'echo "✗ Échec avant la bascule : release $(basename "$R") supprimée, le site n’a pas changé" >&2; cd /; sudo rm -rf "$R"' ERR
 cd "$R"
 ln -sfn "$APP/shared/.env.local" .env.local
 rm -rf var public/uploads
@@ -63,6 +63,8 @@ ls -1t "$APP"/shared/backups/*.sql.gz | tail -n +6 | xargs -r rm -f
 # Migrations avant le contrôle : la nouvelle release lit déjà les nouvelles colonnes. Elles doivent rester
 # compatibles avec la release encore active (ajouts de colonnes avec valeur par défaut, pas de suppression).
 c doctrine:migrations:migrate --allow-no-migration
+# Tailles réduites des captures (WebP) ; ne refait que ce qui manque
+c app:images:variants
 # Contrôle avant bascule : la page d'accueil doit répondre 200 avec cette release
 sudo -u www-data php -r 'require "vendor/autoload.php"; (new Symfony\Component\Dotenv\Dotenv())->bootEnv(".env"); $k = new App\Kernel("prod", false); $s = $k->handle(Symfony\Component\HttpFoundation\Request::create("https://ydeloustal.fr/"))->getStatusCode(); echo "Accueil : $s\n"; exit($s === 200 ? 0 : 1);'
 trap - ERR
