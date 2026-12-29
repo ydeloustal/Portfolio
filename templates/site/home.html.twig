@@ -145,16 +145,22 @@
     </div>
     {# La session n'est lue que si le visiteur en a déjà une : l'accueil n'en crée jamais. #}
     {% set sent = app.request.hasPreviousSession ? app.flashes('contact') : [] %}
-    <form class="cform" action="{{ path('contact') }}" method="post" novalidate data-controller="contact" data-action="contact#submit">
+    {# Une fenêtre de message : à qui, de qui, quoi. Les champs sont des lignes, comme dans une messagerie. #}
+    <form class="cform" action="{{ path('contact') }}" method="post" novalidate aria-labelledby="h-form" data-controller="contact" data-action="contact#submit">
       <input type="hidden" name="_token" value="{{ csrf_token('contact') }}" data-controller="csrf-protection">
-      <div class="cf-head"><h3>Écrire un message</h3><p>Tous les champs sont obligatoires.</p></div>
       <div class="cf-hp" aria-hidden="true"><label for="f-web">Ne pas remplir</label><input id="f-web" name="website" tabindex="-1" autocomplete="off"></div>
-      <div class="f" data-contact-target="field"><label for="f-name">Nom</label><input id="f-name" name="name" autocomplete="name" required maxlength="120"><span class="err" id="e-name">Indiquez votre nom.</span></div>
-      <div class="f" data-contact-target="field"><label for="f-mail">Email</label><input id="f-mail" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="180" placeholder="nom@entreprise.fr"><span class="err" id="e-mail">Écrivez une adresse complète, comme nom@entreprise.fr.</span></div>
-      <div class="f full" data-contact-target="field"><div class="lab"><label for="f-msg">Message</label><span class="count" aria-hidden="true" data-contact-target="count">0 / 5{{ ' ' }}000</span></div><textarea id="f-msg" name="message" required maxlength="5000" rows="6" placeholder="L’entreprise, le poste, les dates du stage…" data-action="input->contact#count"></textarea><span class="err" id="e-msg">Écrivez votre message.</span></div>
+      <div class="cf-to"><span class="av" aria-hidden="true"><i></i></span><div><h3 id="h-form">{{ ('Écrire à ' ~ profile.name)|typo }}</h3><p>Trois champs, et je réponds par email.</p></div></div>
+      <div class="field" data-contact-target="field"><label for="f-name">Votre nom</label><input id="f-name" name="name" autocomplete="name" autocapitalize="words" required maxlength="120"><span class="err" id="e-name">Indiquez votre nom.</span></div>
+      <div class="field" data-contact-target="field"><label for="f-mail">Votre email</label><input id="f-mail" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="180" placeholder="nom@entreprise.fr"><span class="err" id="e-mail">Écrivez une adresse complète, comme nom@entreprise.fr.</span></div>
+      <div class="field msg" data-contact-target="field"><label for="f-msg">Votre message</label><textarea id="f-msg" name="message" required maxlength="5000" rows="7" placeholder="{{ 'Bonjour Yoan, nous cherchons un stagiaire pour…'|typo }}" data-action="input->contact#count"></textarea><span class="err" id="e-msg">Écrivez votre message.</span></div>
       <p class="cf-err" role="alert" data-contact-target="error"></p>
-      <div class="foot"><span>Réponse par email. <a href="{{ path('privacy') }}">Données personnelles</a></span><button class="pill acc send" type="submit" data-contact-target="button"><span class="send-l">Envoyer le message</span>{{ ui.icon('arrow', 'arr') }}</button></div>
-      <p class="ok{{ sent ? ' on' }}" role="status" tabindex="-1" data-contact-target="ok">{{ ui.icon('check') }}<span>{{ (sent|first ?: 'Message envoyé, merci ! Je vous réponds rapidement.')|typo }}</span></p>
+      <div class="foot"><button class="pill acc send" type="submit" data-contact-target="button"><span class="send-l">Envoyer</span>{{ ui.icon('arrow', 'arr') }}</button><p>Rien n’est partagé. <a href="{{ path('privacy') }}">Vos données</a></p><span class="count" aria-hidden="true" data-contact-target="count"></span></div>
+      <div class="ok{{ sent ? ' on' }}" role="status" tabindex="-1" data-contact-target="ok">
+        <span class="ok-i" aria-hidden="true">{{ ui.icon('check') }}</span>
+        <p>{{ (sent|first ?: 'Message envoyé, merci ! Je vous réponds rapidement.')|typo }}</p>
+        <p class="to" data-contact-target="to"></p>
+        <a class="pill" href="{{ path('home') }}?nouveau#contact" data-action="contact#again">Écrire un autre message</a>
+      </div>
     </form>
   </div>
 </section>

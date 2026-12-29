@@ -263,7 +263,7 @@ final class SiteTest extends AppTestCase
     public function testContactWorksWithoutJavascript(): void
     {
         $crawler = $this->client->request('GET', '/');
-        $this->client->submit($crawler->selectButton('Envoyer le message')->form(['name' => 'Recruteur', 'email' => 'rh@example.com', 'message' => 'Bonjour']), serverParameters: ['HTTP_ORIGIN' => 'http://localhost']);
+        $this->client->submit($crawler->selectButton('Envoyer')->form(['name' => 'Recruteur', 'email' => 'rh@example.com', 'message' => 'Bonjour']), serverParameters: ['HTTP_ORIGIN' => 'http://localhost']);
         self::assertResponseRedirects('/#contact');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.cform .ok.on', 'Message envoyé');
