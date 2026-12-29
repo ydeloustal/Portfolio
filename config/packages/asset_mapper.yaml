@@ -4,6 +4,8 @@ framework:
         paths:
             - assets/
         missing_import_mode: strict
+        # Le polyfill viendrait de ga.jspm.io, que la CSP bloque ; tous les navigateurs suivis lisent les importmaps.
+        importmap_polyfill: false
 
 when@prod:
     framework:

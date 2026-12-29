@@ -69,7 +69,7 @@ final class ToolRegistry
 
             'list_projects' => ['description' => 'Liste les projets du portfolio (publiés ou non), dans l\'ordre d\'affichage.', 'input' => [], 'write' => false,
                 'run' => fn () => $c->list('projects')['items']],
-            'upsert_project' => ['description' => 'Crée un projet (sans id) ou modifie un projet existant (avec id). kind choisit le repère et l\'aperçu de la fenêtre du projet (web ou interactive : le site demoUrl dans un cadre ; mobile ou terminal : un émulateur s\'il existe pour ce slug, sinon la capture) ; color teinte la vignette, la fenêtre et la page du projet ; previewNote est une phrase d\'aide sous l\'aperçu. Les projets épinglés (pinned) forment la grille principale, les autres la rangée du dessous.', 'input' => $id + ['fields' => $this->fieldsSchema('projects')], 'required' => ['fields'], 'write' => true,
+            'upsert_project' => ['description' => 'Crée un projet (sans id) ou modifie un projet existant (avec id). kind choisit le repère et l\'aperçu de la fenêtre du projet (le site demoUrl dans un cadre si embed est vrai, un émulateur s\'il existe pour ce slug, sinon les captures image et screens) ; problem, role, choices, difficulty et result forment l\'étude de cas ; color teinte la vignette, la fenêtre et la page du projet ; previewNote est une phrase d\'aide sous l\'aperçu. Les trois premiers projets épinglés (pinned) ouvrent l\'accueil, les autres suivent en liste.', 'input' => $id + ['fields' => $this->fieldsSchema('projects')], 'required' => ['fields'], 'write' => true,
                 'run' => $upsert('projects')],
             'delete_project' => ['description' => 'Supprime un projet.', 'input' => $id, 'required' => ['id'], 'write' => true, 'run' => $delete('projects')],
             'reorder_projects' => ['description' => 'Réordonne les projets.', 'input' => $ids, 'required' => ['ids'], 'write' => true, 'run' => $reorder('projects')],
@@ -257,6 +257,7 @@ final class ToolRegistry
                 'choice' => ['type' => 'string', 'enum' => array_map('strval', array_keys($f['choices']))],
                 'relation' => ['type' => ['integer', 'null'], 'description' => 'id ('.$f['resource'].')'],
                 'json' => ['type' => 'object'],
+                'images' => ['type' => 'array', 'maxItems' => 12, 'items' => ['type' => 'object', 'required' => ['src', 'label'], 'properties' => ['src' => ['type' => 'string', 'description' => 'Chemin renvoyé par upload_file (/uploads/…)'], 'label' => ['type' => 'string', 'maxLength' => 80]]]],
                 'color' => ['type' => 'string', 'pattern' => '^(#[0-9a-fA-F]{6})?$', 'description' => '#rrggbb, vide = gris neutre.'],
                 default => ['type' => ['string', 'null']],
             };

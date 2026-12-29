@@ -2,7 +2,10 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Application;
 use App\Entity\AuditLog;
+use App\Entity\Message;
+use App\Service\CsvService;
 
 final class AdminApiTest extends AppTestCase
 {
@@ -70,5 +73,67 @@ final class AdminApiTest extends AppTestCase
         self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
         self::assertResponseHeaderSame('Content-Type', 'application/pdf');
         self::assertStringStartsWith('%PDF', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testCsrfIsCheckedOnEncodedPaths(): void
+    {
+        $this->loginAdmin();
+        // Le routeur décode « %61 » en « a » : sans décodage dans ApiListener, le contrôle était contourné.
+        foreach (['/%61pi/skills', '/ap%69/skills', '/api/skills'] as $path) {
+            $this->client->request('POST', $path, server: ['CONTENT_TYPE' => 'application/json'], content: '{"category":"Back","name":"php"}');
+            self::assertResponseStatusCodeSame(403, $path);
+        }
+    }
+
+    public function testFileFieldsOnlyAcceptUploads(): void
+    {
+        $csrf = $this->loginAdmin();
+        foreach (['javascript:alert(1)', 'https://ailleurs.example/cv.pdf', '/uploads/../.env'] as $path) {
+            $res = $this->api('PATCH', '/profile', ['name' => 'Yoan', 'handle' => 'y', 'cvPath' => $path], $csrf);
+            self::assertResponseStatusCodeSame(422, $path);
+            self::assertArrayHasKey('cvPath', $res['errors']);
+        }
+        $res = $this->api('PATCH', '/profile', ['name' => 'Yoan', 'handle' => 'y', 'cvPath' => '/uploads/cv-yoan-1a2b3c4d.pdf'], $csrf);
+        self::assertSame('/uploads/cv-yoan-1a2b3c4d.pdf', $res['cvPath']);
+    }
+
+    public function testDeletedMessageLeavesNoPersonalDataInAuditLog(): void
+    {
+        $csrf = $this->loginAdmin();
+        $m = new Message();
+        [$m->name, $m->email, $m->body] = ['Camille Recruteur', 'camille@example.com', 'Bonjour'];
+        $this->em->persist($m);
+        $this->em->flush();
+
+        $this->api('DELETE', '/messages/'.$m->id, null, $csrf);
+        self::assertResponseStatusCodeSame(204);
+        $log = $this->em->getRepository(AuditLog::class)->findOneBy(['resource' => 'messages', 'action' => 'delete']);
+        self::assertNotNull($log, 'La suppression reste tracée');
+        self::assertSame([], $log->changes);
+    }
+
+    public function testInvalidEventDateIsAValidationError(): void
+    {
+        $csrf = $this->loginAdmin();
+        $app = $this->api('POST', '/applications', ['jobTitle' => 'Dev', 'type' => 'stage', 'source' => 'other'], $csrf);
+        $res = $this->api('POST', '/applications/'.$app['id'].'/events', ['type' => 'sent', 'at' => 'pas une date'], $csrf);
+        self::assertResponseStatusCodeSame(422);
+        self::assertArrayHasKey('at', $res['errors']);
+    }
+
+    public function testCsvRoundTripKeepsMultilineNotesAndNeutralisesFormulas(): void
+    {
+        $csrf = $this->loginAdmin();
+        $notes = "=SOMME(A1)\nDeuxième ligne ; avec un point-virgule";
+        $this->api('POST', '/applications', ['jobTitle' => 'Dev PHP', 'type' => 'stage', 'source' => 'other', 'notes' => $notes], $csrf);
+        $csv = static::getContainer()->get(CsvService::class);
+        $export = $csv->export();
+        self::assertStringContainsString("\"'=SOMME(A1)\n", $export);
+
+        self::assertSame(['created' => 1, 'errors' => []], $csv->import($export));
+        $copies = $this->em->getRepository(Application::class)->findBy(['jobTitle' => 'Dev PHP']);
+        self::assertSame([$notes, $notes], array_map(static fn (Application $a) => $a->notes, $copies));
+        // Une colonne en trop ne doit pas faire échouer tout l'import.
+        self::assertSame(1, $csv->import("poste;type;source\nDev;stage;other;en trop")['created']);
     }
 }

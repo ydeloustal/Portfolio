@@ -107,7 +107,15 @@ final class CrudService
             throw new Forbidden('Ressource en lecture seule.');
         }
         $before = $this->normalize($resource, $o);
-        $this->apply($resource, $o, $data);
+        try {
+            $this->apply($resource, $o, $data);
+        } catch (ValidationFailed $e) {
+            // Une modification refusée ne doit pas partir avec le prochain enregistrement de la même requête (lot MCP).
+            if ($this->em->contains($o) && null !== $o->id) {
+                $this->em->refresh($o);
+            }
+            throw $e;
+        }
         $this->em->persist($o);
         $after = $this->normalize($resource, $o);
         $diff = [];
@@ -132,7 +140,8 @@ final class CrudService
             throw new Forbidden('Suppression impossible pour cette ressource.');
         }
         $id = $o->id;
-        $snapshot = $this->normalize($resource, $o);
+        // Un message supprimé l'est vraiment : le journal n'en garde ni le nom, ni l'adresse, ni le texte.
+        $snapshot = 'messages' === $resource ? [] : $this->normalize($resource, $o);
         $this->em->remove($o);
         $this->audit->log('delete', $resource, $id, $snapshot);
         $this->em->flush();
@@ -247,6 +256,8 @@ final class CrudService
             'relation' => $empty ? null : $this->find($f['resource'], (int) (\is_array($value) ? ($value['id'] ?? 0) : $value)),
             'json' => \is_array($value) ? $value : $current,
             'html' => $empty ? '' : Html::clean((string) $value),
+            'file' => $empty ? null : $this->upload($value),
+            'images' => $empty ? [] : $this->images($value),
             default => $empty ? (\is_string($current) ? '' : null) : (\is_scalar($value) ? (string) $value : throw new \InvalidArgumentException('Texte attendu.')),
         };
     }
@@ -258,6 +269,34 @@ final class CrudService
         } catch (\Exception) {
             throw new \InvalidArgumentException('Date invalide (format AAAA-MM-JJ).');
         }
+    }
+
+    /** Un fichier est toujours un envoi du site : ni adresse externe, ni « javascript: ». */
+    private function upload(mixed $value): string
+    {
+        if (!\is_string($value) || !preg_match('#^/uploads/[A-Za-z0-9][A-Za-z0-9._-]*$#', $value)) {
+            throw new \InvalidArgumentException('Fichier attendu : envoyez-le depuis ce formulaire.');
+        }
+
+        return $value;
+    }
+
+    /** @return list<array{src: string, label: string}> */
+    private function images(mixed $value): array
+    {
+        if (!\is_array($value) || !array_is_list($value) || \count($value) > 12) {
+            throw new \InvalidArgumentException('Liste de 12 captures au plus attendue.');
+        }
+
+        return array_map(function (mixed $v): array {
+            $v = \is_array($v) ? $v : [];
+            $label = \is_string($v['label'] ?? null) ? trim($v['label']) : '';
+            if ('' === $label || mb_strlen($label) > 80) {
+                throw new \InvalidArgumentException('Chaque capture a besoin d\'un libellé de 80 caractères au plus.');
+            }
+
+            return ['src' => $this->upload($v['src'] ?? null), 'label' => $label];
+        }, $value);
     }
 
     /** @return list<string> */

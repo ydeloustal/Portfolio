@@ -93,6 +93,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box
 .field.invalid input,.field.invalid textarea,.field.invalid select{border-color:var(--red)}
 .check{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--fg)}
 .actions{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;padding-top:16px;border-top:1px solid var(--line)}
+.images-field{display:grid;gap:10px}
+.images-field .row{flex-wrap:nowrap}
+.images-field .row input:not([type]){flex:1;min-width:0}
 .color-field{display:flex;align-items:center;gap:10px}
 .color-field input[type=color]{flex:none;width:44px;height:44px;min-height:0;padding:4px;cursor:pointer}
 .color-field input:not([type]){max-width:150px;font-variant-numeric:tabular-nums}

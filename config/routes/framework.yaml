@@ -1,4 +1,7 @@
-when@dev:
+when@dev: &apercu_erreurs
     _errors:
         resource: '@FrameworkBundle/Resources/config/routing/errors.php'
         prefix: /_error
+
+# Les tests vérifient les vraies pages d'erreur, sans dépendre d'un cache « hors debug » qui se périme.
+when@test: *apercu_erreurs
