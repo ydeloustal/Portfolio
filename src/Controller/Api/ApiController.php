@@ -112,7 +112,11 @@ final class ApiController extends AbstractController
         $app = $this->crud->find('applications', $id);
         \assert($app instanceof Application);
         $b = $this->body($request);
-        $at = empty($b['at']) ? null : new \DateTimeImmutable((string) $b['at']);
+        try {
+            $at = empty($b['at']) ? null : new \DateTimeImmutable((string) $b['at']);
+        } catch (\Exception) {
+            throw new ValidationFailed(['at' => 'Date invalide (format AAAA-MM-JJ).']);
+        }
         $this->applications->logEvent($app, (string) ($b['type'] ?? 'note'), ($b['note'] ?? null) ?: null, $at, ($b['status'] ?? null) ?: null);
 
         return $this->json($this->crud->normalize('applications', $app));

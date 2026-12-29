@@ -2,6 +2,8 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Project;
+use App\Service\CrudService;
 use App\Service\TokenService;
 
 final class McpTest extends AppTestCase
@@ -88,5 +90,24 @@ final class McpTest extends AppTestCase
 
         self::assertTrue($call(['title' => 'X', 'slug' => 'x', 'summary' => 'X', 'color' => 'vert'])['isError'], 'Couleur hors format refusée');
         self::assertTrue($call(['title' => 'Y', 'slug' => 'y', 'summary' => 'Y', 'kind' => 'jeu'])['isError'], 'Type inconnu refusé');
+    }
+
+    public function testRejectedChangeIsNotSavedByTheNextCallOfABatch(): void
+    {
+        [, $write] = static::getContainer()->get(TokenService::class)->create('écriture', 'write');
+        $crud = static::getContainer()->get(CrudService::class);
+        $project = $crud->create('projects', ['title' => 'Avant', 'slug' => 'avant', 'summary' => 'Résumé']);
+        \assert($project instanceof Project);
+        $call = static fn (int $id, string $name, array $args) => ['jsonrpc' => '2.0', 'id' => $id, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $args]];
+
+        $this->client->request('POST', '/_mcp', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_AUTHORIZATION' => 'Bearer '.$write], content: json_encode([
+            $call(1, 'upsert_project', ['id' => $project->id, 'fields' => ['title' => 'Refusé', 'slug' => 'Pas Bon']]),
+            $call(2, 'upsert_skill', ['fields' => ['category' => 'Back', 'name' => 'php']]),
+        ], \JSON_THROW_ON_ERROR));
+        $res = json_decode((string) $this->client->getResponse()->getContent(), true);
+        self::assertSame([true, false], array_map(static fn ($r) => $r['result']['isError'], $res));
+
+        $this->em->clear();
+        self::assertSame('Avant', $this->em->getRepository(Project::class)->find($project->id)?->title);
     }
 }

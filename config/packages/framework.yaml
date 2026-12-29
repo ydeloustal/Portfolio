@@ -20,9 +20,16 @@ framework:
             limit: 3
             interval: '1 hour'
 
+# Le lien de réinitialisation, les canonicals et les images de partage reprennent le nom d'hôte de la requête :
+# on refuse tout autre nom que celui du site.
+when@prod:
+    framework:
+        trusted_hosts: ['^ydeloustal\.fr$']
+
 when@test:
     framework:
         test: true
+        trusted_hosts: ['^localhost$']
         session:
             storage_factory_id: session.storage.factory.mock_file
         rate_limiter:

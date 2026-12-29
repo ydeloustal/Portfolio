@@ -23,10 +23,10 @@ final class CsvService
         fwrite($out, "\xEF\xBB\xBF");
         fputcsv($out, self::COLUMNS, ';', '"', '');
         foreach ($this->em->getRepository(Application::class)->findBy([], ['id' => 'ASC']) as $a) {
-            fputcsv($out, [
+            fputcsv($out, array_map(self::neutral(...), [
                 $a->company?->name, $a->jobTitle, $a->type, $a->status, $a->source, $a->offerUrl, $a->location,
                 $a->sentAt?->format('Y-m-d'), $a->responseAt?->format('Y-m-d'), $a->nextFollowUpAt?->format('Y-m-d'), $a->priority, $a->notes,
-            ], ';', '"', '');
+            ]), ';', '"', '');
         }
         rewind($out);
 
@@ -36,17 +36,18 @@ final class CsvService
     /** @return array{created: int, errors: array<int, string>} */
     public function import(string $csv): array
     {
-        $csv = preg_replace('/^\xEF\xBB\xBF/', '', $csv) ?? '';
-        $lines = array_values(array_filter(preg_split('/\r\n|\n|\r/', $csv) ?: [], fn ($l) => '' !== trim($l)));
-        if (!$lines) {
+        $csv = trim(preg_replace('/^\xEF\xBB\xBF/', '', $csv) ?? '');
+        if ('' === $csv) {
             throw new ValidationFailed(['file' => 'Fichier vide.']);
         }
-        $sep = substr_count($lines[0], ';') >= substr_count($lines[0], ',') ? ';' : ',';
-        $head = array_map(fn ($h) => mb_strtolower(trim((string) $h)), str_getcsv(array_shift($lines), $sep, '"', ''));
+        $first = (string) strtok($csv, "\r\n");
+        $sep = substr_count($first, ';') >= substr_count($first, ',') ? ';' : ',';
+        $rows = $this->rows($csv, $sep);
+        $head = array_map(fn ($h) => mb_strtolower(trim((string) $h)), array_shift($rows) ?? []);
         $created = 0;
         $errors = [];
-        foreach ($lines as $i => $line) {
-            $row = array_combine($head, array_pad(str_getcsv($line, $sep, '"', ''), \count($head), null));
+        foreach ($rows as $i => $cells) {
+            $row = array_combine($head, \array_slice(array_pad($cells, \count($head), null), 0, \count($head)));
             try {
                 $data = array_filter([
                     'jobTitle' => $row['poste'] ?? null,
@@ -76,5 +77,32 @@ final class CsvService
         }
 
         return ['created' => $created, 'errors' => $errors];
+    }
+
+    /**
+     * Lignes du fichier ; une note entre guillemets peut contenir des retours à la ligne.
+     *
+     * @return list<list<string|null>>
+     */
+    private function rows(string $csv, string $sep): array
+    {
+        $in = fopen('php://temp', 'r+');
+        \assert(false !== $in);
+        fwrite($in, $csv);
+        rewind($in);
+        $rows = [];
+        while (false !== ($cells = fgetcsv($in, null, $sep, '"', ''))) {
+            if ([null] !== $cells) {
+                $rows[] = array_map(static fn (?string $c) => null === $c ? null : preg_replace("/^'(?=[=+@\\-])/", '', $c), $cells);
+            }
+        }
+
+        return $rows;
+    }
+
+    /** Une cellule qui commence comme une formule est précédée d'une apostrophe : Excel l'affiche au lieu de l'exécuter. */
+    private static function neutral(string|int|null $cell): string|int|null
+    {
+        return \is_string($cell) && preg_match('/^[=+@\-]/', $cell) ? "'".$cell : $cell;
     }
 }
