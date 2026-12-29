@@ -133,9 +133,15 @@ export default class extends Controller {
         if (!p) return;
         const dlg = this.element;
         const url = `${this.projects.base}${slug}`;
-        if (mode === 'push') { history.pushState({ pm: slug }, '', url); this.pushed = true; }
+        if (mode === 'push') {
+            if (location.pathname === url) return; // double clic : elle s'ouvre déjà
+            history.pushState({ pm: slug }, '', url);
+            this.pushed = true;
+            this.length = history.length;
+        }
         if (mode === 'replace') history.replaceState({ pm: slug }, '', url);
         await this.styles();
+        if (mode !== 'none' && location.pathname !== url) return; // retour arrière pendant le chargement
         if (!dlg.open) this.setTab(tab || 'info');
         const rendered = this.render(slug);
         if (!dlg.open) dlg.showModal();
@@ -152,7 +158,10 @@ export default class extends Controller {
     }
 
     close() {
-        if (this.pushed) { this.pushed = false; history.back(); } else { history.replaceState(null, '', this.home); this.finish(); }
+        // Si le site du cadre a changé de page, « Retour » reculerait dans le cadre au lieu de fermer la fenêtre.
+        const clean = this.pushed && history.length === this.length;
+        this.pushed = false;
+        if (clean) history.back(); else { history.replaceState(null, '', this.home); this.finish(); }
     }
 
     /** Sur mobile, la fenêtre est une feuille : on la ferme en la tirant vers le bas par sa poignée. */

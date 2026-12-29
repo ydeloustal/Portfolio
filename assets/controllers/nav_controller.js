@@ -8,11 +8,17 @@ export default class extends Controller {
         let raf = 0;
         this.onScroll = () => { raf ||= requestAnimationFrame(() => { raf = 0; this.update(); }); };
         addEventListener('scroll', this.onScroll, { passive: true });
+        // Page ouverte depuis la fenêtre de projet : les deux partagent la même adresse, donc « Retour » ne fait que
+        // changer l'adresse sans recharger. On recharge alors nous-mêmes la page demandée.
+        const here = location.pathname;
+        this.onPop = () => { if (!document.getElementById('pm') && location.pathname !== here) location.reload(); };
+        addEventListener('popstate', this.onPop);
         this.onScroll();
     }
 
     disconnect() {
         removeEventListener('scroll', this.onScroll);
+        removeEventListener('popstate', this.onPop);
     }
 
     update() {
