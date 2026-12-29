@@ -83,11 +83,12 @@ final class SiteTest extends AppTestCase
     public function testThreeFirstPinnedProjectsOpenTheHome(): void
     {
         foreach (['un', 'deux', 'trois', 'quatre'] as $i => $slug) {
-            $this->project($slug, ['position' => $i + 2]);
+            $this->project($slug, ['position' => $i + 2, 'languages' => 'un' === $slug ? ['Vue', 'PHP'] : []]);
         }
         $this->project('zero', ['position' => 1, 'pinned' => false]);
         $crawler = $this->client->request('GET', '/');
         self::assertSame(['un', 'deux', 'trois'], $crawler->filter('.pick button')->each(fn ($b) => $b->attr('data-p')));
+        self::assertSame(1, $crawler->filter('.pick [data-p="un"] svg.stk.on-ui.on-api')->count(), 'Couches déduites des langages');
         self::assertSame(['un', 'deux', 'trois'], $crawler->filter('.case')->each(fn ($c) => $c->attr('data-p')));
         self::assertSame(['quatre', 'zero'], $crawler->filter('.more li')->each(fn ($c) => $c->attr('data-p')));
     }

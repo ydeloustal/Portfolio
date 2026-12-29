@@ -5,7 +5,7 @@
  * Ensuite, tout se modifie dans l'admin. Faits et rôles donnés par Yoan ; rien n'est inventé, une partie inconnue reste vide.
  *
  * color : [ancienne, nouvelle], remplacée seulement si l'ancienne est encore en place.
- * shots : la première capture devient l'image principale.
+ * shots : la première capture remplace l'image principale, si celle-ci est encore l'ancienne (cover).
  */
 return [
     'penderie' => [
@@ -13,8 +13,9 @@ return [
         'problem' => 'Dans un foyer, les vêtements se partagent, se prêtent et se perdent. Il fallait les ranger par logement, pièce et rangement, sans que chacun voie tout chez les autres.',
         'role' => 'Projet d’études : j’ai développé l’application en suivant un cahier des charges, du modèle de données à l’interface.',
         'choices' => 'Symfony 7.4 et Doctrine côté serveur, React dans les pages. Des rôles par logement, des pièces privées, et une règle simple : une ressource interdite répond 404, jamais 403. On ne peut pas savoir qu’elle existe.',
-        'result' => 'Une application en ligne, en français, en anglais et en allemand. 438 tests PHPUnit couvrent 100 % des lignes, et chaque livraison repasse par eux.',
+        'result' => 'Une interface en français, en anglais et en allemand. 438 tests PHPUnit couvrent 100 % des lignes, et chaque livraison repasse par eux.',
         'color' => ['#6d071a', '#c2185b'],
+        'cover' => '/uploads/cover-penderie-fa50a425.webp',
         'shots' => ['penderie-maison' => 'Les pièces du logement', 'penderie-aujourdhui' => 'La tenue du jour', 'penderie-collection' => 'La collection', 'penderie-looks' => 'Les looks de la semaine'],
     ],
     'moni' => [
@@ -28,6 +29,7 @@ return [
         // Son serveur envoie X-Frame-Options: DENY : à repasser à vrai une fois l'en-tête changé (voir README).
         'embed' => false,
         'color' => ['#16a34a', '#c4f03c'],
+        'cover' => '/uploads/cover-moni-65ddd5df.webp',
         'shots' => ['moni-grand-ecran' => 'Sur ordinateur', 'moni-accueil' => 'L’accueil', 'moni-previsions' => 'Les prévisions'],
     ],
     'hostkeep' => [
@@ -37,14 +39,16 @@ return [
         'choices' => 'PHP natif et JavaScript sans framework, pour s’installer sans étape de build. La page web n’a aucun droit root : chaque action passe par un seul script en liste blanche, qui revalide chaque argument et journalise tout.',
         'difficulty' => 'La sécurité : permettre à une page web de redémarrer un service ou de restaurer une base sans ouvrir de porte. S’y ajoutent quatre rôles vérifiés à chaque requête, la double authentification et des sessions révocables.',
         'result' => 'Une installation en une ligne sur Debian ou Ubuntu, sans toucher aux sites déjà en place. Le code est public, sous licence MIT.',
+        'cover' => '/uploads/cover-hostkeep-9821ed47.webp',
         'shots' => ['hostkeep-accueil' => 'L’état du serveur', 'hostkeep-telephone' => 'Sur téléphone', 'hostkeep-sites' => 'Les sites', 'hostkeep-securite' => 'L’audit de sécurité'],
     ],
     'troco' => [
         'tagline' => 'Échanger des services sans argent : on aide quelqu’un, quelqu’un nous aide en retour.',
         'problem' => 'Mettre en relation des personnes qui échangent des cours, du bricolage ou un coup de main, sans paiement.',
-        'role' => 'Chef de projet, seul développeur back-end et lead front-end, dans une équipe de 6 dont 4 développeurs.',
+        'role' => 'Chef de projet, seul développeur back-end et lead développeur front-end et full stack, dans une équipe de 6 dont 4 développeurs.',
         'choices' => 'L’API d’abord, avec Symfony et API Platform : ressources, filtres, validation, règles d’accès et connexion par JWT. L’interface Vue.js s’est construite dessus, en français et en anglais.',
         'result' => 'Un vrai découpage entre front et back, comme en entreprise.',
+        'cover' => '/uploads/cover-troco.webp',
         'shots' => ['troco-accueil' => 'L’accueil'],
     ],
     'portfolio' => [
@@ -54,6 +58,7 @@ return [
         'choices' => 'Un champ se décrit une seule fois : l’API, les formulaires React de l’admin et les outils MCP en découlent. Les pages publiques sont rendues par Symfony, sans étape de build JavaScript.',
         'difficulty' => 'Le serveur : 1 Go de mémoire, partagé avec une quinzaine d’autres sites. Donc ni Docker ni service supplémentaire en production, et des images en WebP plutôt qu’en AVIF, trop gourmand à encoder.',
         'result' => 'Un déploiement par releases avec retour arrière, PHPStan au niveau 8 et des tests à chaque push.',
+        'cover' => '/uploads/cover-portfolio.webp',
         'shots' => ['portfolio-accueil' => 'L’accueil', 'portfolio-candidatures' => 'Le suivi des candidatures (données fictives)', 'portfolio-pipeline' => 'Le pipeline (données fictives)'],
     ],
     'meltout' => [
@@ -63,6 +68,7 @@ return [
         'choices' => 'Unity 6, exporté en WebGL. Tout le jeu est construit par code au lancement, et les réglages de combat sont réunis au même endroit.',
         'difficulty' => 'Tourner dans Firefox sur une puce graphique intégrée : le rendu est allégé, et les manettes sont lues par un plugin JavaScript.',
         'result' => 'Six classes, leurs capacités spéciales et deux cartes : un labyrinthe et une forêt.',
+        'cover' => '/uploads/cover-meltout-dd30ff94.webp',
         'shots' => ['meltout-affiche' => 'L’affiche', 'meltout-partie' => 'Une partie', 'meltout-vote' => 'Le vote de la carte'],
     ],
     'datarail' => [
@@ -71,6 +77,7 @@ return [
         'role' => 'Nous étions deux, et nous avons tout partagé.',
         'choices' => 'Des jeux de données Open Data croisés par des API REST, et des graphiques interactifs en JavaScript.',
         'result' => 'Un site disponible en plusieurs langues.',
+        'cover' => '/uploads/cover-datarail.webp',
         'shots' => ['datarail-accueil' => 'L’accueil'],
     ],
     'recit-interactif' => [
@@ -78,6 +85,7 @@ return [
         'problem' => 'Raconter une histoire à embranchements avec un clavier pour seule manette : des commandes, des énigmes et de l’art ASCII.',
         'role' => 'Développeur front-end, dans une équipe de 5 dont 4 développeurs.',
         'choices' => 'Un moteur en JavaScript sans framework, et un scénario entièrement décrit en JSON : l’histoire se modifie sans toucher au code.',
+        'cover' => '/uploads/cover-recit-interactif.webp',
         'shots' => ['recit-terminal' => 'Le terminal'],
     ],
     'dernier-convoi' => [

@@ -64,7 +64,7 @@ final class McpTest extends AppTestCase
         $out = json_decode($res['content'][0]['text'], true);
         self::assertMatchesRegularExpression('#^/uploads/cover-test-[0-9a-f]{8}\.png$#', $out['path']);
         self::assertSame($out['path'], $out['projects']['image']);
-        $file = static::getContainer()->getParameter('app.upload_dir').substr($out['path'], 8);
+        $file = static::getContainer()->getParameter('app.upload_dir').'/'.basename($out['path']);
         self::assertFileExists($file);
         unlink($file);
 

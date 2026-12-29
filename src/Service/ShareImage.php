@@ -20,7 +20,8 @@ final class ShareImage
     /** Chemin du fichier, ou null si le projet n'a pas de capture utilisable. */
     public function file(Project $p): ?string
     {
-        $sources = array_filter([$p->image, ...array_column($p->screens ?? [], 'src')], fn (?string $s) => null !== $s && is_file($this->uploadDir.'/'.basename($s)));
+        $files = array_map(fn (string $s) => $this->uploadDir.'/'.basename($s), array_filter([$p->image, ...array_column($p->screens ?? [], 'src')]));
+        $sources = array_values(array_filter($files, is_file(...)));
         if (!$sources || !\function_exists('imagejpeg')) {
             return null;
         }
@@ -28,35 +29,38 @@ final class ShareImage
         if (is_file($to)) {
             return $to;
         }
-        $shots = array_filter(array_map(fn (string $s) => @imagecreatefromstring((string) file_get_contents($this->uploadDir.'/'.basename($s))), \array_slice($sources, 0, 4)));
-        if (!$shots) {
-            return null;
-        }
         $canvas = imagecreatetruecolor(self::W, self::H);
         // GD lit une couleur comme un entier 0xRRVVBB.
         imagefill($canvas, 0, 0, (int) hexdec(substr(Palette::of($p->color)['light']['surface'], 1)));
-        $wide = array_values(array_filter($shots, static fn (\GdImage $i) => imagesx($i) >= imagesy($i)));
-        $tall = array_values(array_filter($shots, static fn (\GdImage $i) => imagesx($i) < imagesy($i)));
         // Même composition que l'accueil : la capture large sort du cadre, le téléphone passe devant.
+        $wide = $tall = [];
+        foreach ($sources as $src) {
+            if ($size = @getimagesize($src)) {
+                $size[0] >= $size[1] ? $wide[] = $src : $tall[] = $src;
+            }
+        }
         if ('mobile' === $p->kind && $tall) {
-            foreach (\array_slice($tall, 0, 3) as $i => $img) {
-                $this->place($canvas, $img, 130 + 330 * $i, 60 + 40 * $i, 290);
-            }
+            $layout = array_map(static fn (string $src, int $i) => [$src, 130 + 330 * $i, 60 + 40 * $i, 290], \array_slice($tall, 0, 3), range(0, min(2, \count($tall) - 1)));
         } else {
-            if ($wide) {
-                $this->place($canvas, $wide[0], 90, 70, 1080);
-            }
-            if ($tall) {
-                $this->place($canvas, $tall[0], $wide ? 60 : 455, $wide ? 190 : 50, $wide ? 230 : 290);
-            }
+            $layout = [...($wide ? [[$wide[0], 90, 70, 1080]] : []), ...($tall ? [$wide ? [$tall[0], 60, 190, 230] : [$tall[0], 455, 50, 290]] : [])];
         }
-        if (!is_dir(\dirname($to))) {
-            mkdir(\dirname($to), 0775, true);
+        $placed = 0;
+        foreach ($layout as [$src, $x, $y, $w]) {
+            // Une image à la fois : décodée, une capture de 12 millions de pixels occupe déjà une cinquantaine de mégaoctets.
+            if ($img = @imagecreatefromstring((string) file_get_contents($src))) {
+                $this->place($canvas, $img, $x, $y, $w);
+                ++$placed;
+            }
+            unset($img);
         }
-        imagejpeg($canvas, $to.'.tmp', 84);
-        rename($to.'.tmp', $to);
+        if (0 === $placed) {
+            return null;
+        }
+        if (!is_dir(\dirname($to)) && !@mkdir(\dirname($to), 0775, true)) {
+            return null;
+        }
 
-        return $to;
+        return @imagejpeg($canvas, $to.'.tmp', 84) && rename($to.'.tmp', $to) ? $to : null;
     }
 
     private function place(\GdImage $canvas, \GdImage $img, int $x, int $y, int $w): void

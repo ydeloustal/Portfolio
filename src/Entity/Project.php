@@ -201,12 +201,6 @@ class Project
         return self::KINDS[$this->kind] ?? self::KINDS['web'];
     }
 
-    /** Couleur de teinte, avec un gris neutre si aucune n'est définie. */
-    public function tint(): string
-    {
-        return '' !== $this->color ? $this->color : '#8a8a93';
-    }
-
     /**
      * Ce que montre l'onglet « Aperçu » de la fenêtre du projet :
      * « emulator » pour les programmes reproduits dans la page (assets/previews), « frame » pour le site

@@ -2,6 +2,7 @@
 
 namespace App\Command;
 
+use App\Entity\AuditLog;
 use App\Entity\Project;
 use App\Service\Actor;
 use App\Service\CrudService;
@@ -15,8 +16,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * À lancer une fois après la mise en ligne de la refonte. Ne remplit que les champs encore vides et ne remplace
- * les captures que si aucune n'a été ajoutée depuis l'admin : relançable sans rien écraser. Tout est journalisé.
+ * À lancer une fois après la mise en ligne de la refonte. Ne remplit que les champs vides, ne remplace une capture que
+ * si c'est encore l'ancienne, et ne repasse jamais sur un projet déjà traité (le journal en garde la trace).
  */
 #[AsCommand(name: 'app:import-case-studies', description: 'Remplit les études de cas et les captures des projets (data/etudes)')]
 final class ImportCaseStudiesCommand extends Command
@@ -27,6 +28,7 @@ final class ImportCaseStudiesCommand extends Command
         private readonly UploadService $uploads,
         private readonly Actor $actor,
         private readonly string $projectDir,
+        private readonly string $uploadDir,
     ) {
         parent::__construct();
     }
@@ -41,10 +43,20 @@ final class ImportCaseStudiesCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $this->actor->as('import');
         $dir = $this->projectDir.'/data/etudes';
+        $dry = (bool) $input->getOption('dry-run');
+        if (!$dry && !is_writable($this->uploadDir)) {
+            $io->error("Impossible d'écrire dans $this->uploadDir. Sur le serveur, lancez la commande avec « sudo -u www-data ».");
+
+            return Command::FAILURE;
+        }
         foreach (require $dir.'/contenu.php' as $slug => $content) {
             $project = $this->em->getRepository(Project::class)->findOneBy(['slug' => $slug]);
             if (!$project) {
                 $io->writeln("<comment>$slug</comment> : absent de la base, ignoré");
+                continue;
+            }
+            if ($this->em->getRepository(AuditLog::class)->count(['actor' => 'import', 'action' => 'update', 'resource' => 'projects', 'resourceId' => $project->id])) {
+                $io->writeln("<info>$slug</info> : déjà importé, rien à faire");
                 continue;
             }
             $current = $this->crud->normalize('projects', $project);
@@ -54,25 +66,28 @@ final class ImportCaseStudiesCommand extends Command
                     $new[$field] = $content[$field];
                 }
             }
-            if (isset($new['demoUrl'], $content['embed'])) {
+            if (isset($content['embed'])) {
                 $new['embed'] = $content['embed'];
             }
             if (isset($content['color']) && $content['color'][0] === strtolower($project->color)) {
                 $new['color'] = $content['color'][1];
             }
-            if (isset($content['shots']) && null === $project->screens) {
-                $new['screens'] = [];
+            if (isset($content['shots']) && !$project->screens) {
+                $replace = \in_array($project->image, [null, $content['cover']], true);
+                $shots = [];
                 foreach ($content['shots'] as $file => $label) {
-                    $src = $input->getOption('dry-run') ? '/uploads/'.$file.'.webp' : $this->uploads->storeLocal("$dir/captures/$file.webp");
-                    if (!isset($new['image'])) {
-                        $new['image'] = $src;
-                    } else {
-                        $new['screens'][] = ['src' => $src, 'label' => $label];
-                    }
+                    $shots[] = ['src' => $dry ? '/uploads/'.$file.'.webp' : $this->uploads->storeLocal("$dir/captures/$file.webp"), 'label' => $label];
+                }
+                if ($replace && $shots) {
+                    $new['image'] = $shots[0]['src'];
+                    $shots = \array_slice($shots, 1);
+                }
+                if ($shots) {
+                    $new['screens'] = $shots;
                 }
             }
             $io->writeln(\sprintf('<info>%s</info> : %s', $slug, $new ? implode(', ', array_keys($new)) : 'rien à faire'));
-            if ($new && !$input->getOption('dry-run')) {
+            if ($new && !$dry) {
                 $this->crud->update('projects', $project, $new);
             }
         }

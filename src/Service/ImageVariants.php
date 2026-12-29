@@ -34,9 +34,10 @@ final class ImageVariants
         if (!$src) {
             return 0;
         }
-        if (!is_dir($this->uploadDir.'/v')) {
-            mkdir($this->uploadDir.'/v', 0775, true);
+        if (!is_dir($this->uploadDir.'/v') && !@mkdir($this->uploadDir.'/v', 0775, true)) {
+            return 0;
         }
+        $done = 0;
         foreach ($todo as $w => $to) {
             $h = max(1, (int) round($size[1] * $w / $size[0]));
             $img = imagecreatetruecolor(max(1, $w), $h);
@@ -44,11 +45,12 @@ final class ImageVariants
             imagesavealpha($img, true);
             imagecopyresampled($img, $src, 0, 0, 0, 0, $w, $h, $size[0], $size[1]);
             // Écriture puis renommage : un visiteur ne lit jamais un fichier à moitié écrit.
-            imagewebp($img, $to.'.tmp', self::QUALITY);
-            rename($to.'.tmp', $to);
+            if (@imagewebp($img, $to.'.tmp', self::QUALITY) && rename($to.'.tmp', $to)) {
+                ++$done;
+            }
         }
 
-        return \count($todo);
+        return $done;
     }
 
     /**

@@ -103,9 +103,16 @@ Un retour arrière change le code, jamais la base. Une migration doit donc reste
 
 Sur le serveur, `shared/` contient `.env.local` (secrets, jamais commité), `var/` (journaux, sessions), `uploads/` et `backups/`. La configuration nginx (HTTPS, HSTS, CSP, compression, cache) est dans `deploy/nginx.conf` : elle se copie **à la main**, puis `sudo nginx -t && sudo systemctl reload nginx`.
 
-Tâches planifiées (cron) :
+Tâches planifiées (cron de l'utilisateur `www-data`) :
 
 - `bin/console app:followups:digest`, chaque matin : liste des candidatures à relancer ;
 - `bin/console app:messages:purge`, chaque mois : supprime les messages de plus de 3 ans, comme promis dans la page Confidentialité.
 
-Une seule fois, après la mise en ligne de la refonte v5 : `bin/console app:import-case-studies --dry-run`, puis sans `--dry-run`. La commande remplit les études de cas et les captures de `data/etudes/`, sans écraser ce qui a été saisi dans l'admin.
+Une seule fois, juste après la mise en ligne de la refonte v5, depuis `/var/www/portfolio-app/current` :
+
+```bash
+sudo -u www-data php bin/console --env=prod app:import-case-studies --dry-run   # montre ce qui changera
+sudo -u www-data php bin/console --env=prod app:import-case-studies
+```
+
+La commande remplit les études de cas et les captures de `data/etudes/`. Elle ne touche ni aux champs déjà remplis, ni à une capture changée depuis l'admin, ni à un projet déjà importé.

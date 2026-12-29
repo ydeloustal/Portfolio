@@ -68,4 +68,28 @@ final class ImageVariantsTest extends TestCase
         $p->image = null;
         self::assertNull($share->file($p));
     }
+
+    public function testShareImageComposesScreensOfAMobileApp(): void
+    {
+        $p = new Project();
+        [$p->slug, $p->kind, $p->color, $p->image] = ['app', 'mobile', '#c4f03c', $this->make('grand.webp', 1280, 800)];
+        $p->screens = array_map(fn (int $i) => ['src' => $this->make("tel-$i.webp", 390, 844), 'label' => 'Écran'], [1, 2, 3, 4]);
+        $img = imagecreatefromjpeg((string) (new ShareImage($this->dir))->file($p));
+        \assert(false !== $img);
+        $dark = static fn (int $x) => array_sum(\array_slice(array_values(imagecolorsforindex($img, (int) imagecolorat($img, $x, 400))), 0, 3)) < 60;
+        self::assertSame([true, true, true], array_map($dark, [275, 605, 935]), 'Trois téléphones côte à côte');
+        self::assertFalse($dark(60), 'Aplat du projet autour');
+    }
+
+    public function testUnwritableFolderIsNotAnError(): void
+    {
+        if (0 === posix_getuid()) {
+            self::markTestSkipped('root écrit partout');
+        }
+        $path = $this->make('capture.webp', 900, 600);
+        mkdir($this->dir.'/v', 0555);
+        self::assertSame(0, (new ImageVariants($this->dir))->generate($path));
+        self::assertSame($path, (new ImageVariants($this->dir))->describe($path)['src'] ?? null, 'L’original reste servi');
+        chmod($this->dir.'/v', 0775);
+    }
 }
