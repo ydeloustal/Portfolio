@@ -21,7 +21,9 @@ jobs:
           coverage: none
       - run: composer install --no-interaction --no-progress
       - run: composer audit --locked
+      # L'outil ne connaît pas encore PHP 8.6 : le style se vérifie sur la version minimale, comme il le demande.
       - name: PHP-CS-Fixer
+        if: matrix.php == '8.4'
         run: vendor/bin/php-cs-fixer fix --dry-run --diff
       - name: PHPStan (niveau 8)
         run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
