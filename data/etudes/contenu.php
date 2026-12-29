@@ -8,16 +8,6 @@
  * shots : la première capture remplace l'image principale, si celle-ci est encore l'ancienne (cover).
  */
 return [
-    'penderie' => [
-        'tagline' => 'Une garde-robe partagée en famille ou en colocation, où chacun ne voit que ce qu’il doit voir.',
-        'problem' => 'Dans un foyer, les vêtements se partagent, se prêtent et se perdent. Il fallait les ranger par logement, pièce et rangement, sans que chacun voie tout chez les autres.',
-        'role' => 'Projet d’études : j’ai développé l’application en suivant un cahier des charges, du modèle de données à l’interface.',
-        'choices' => 'Symfony 7.4 et Doctrine côté serveur, React dans les pages. Des rôles par logement, des pièces privées, et une règle simple : une ressource interdite répond 404, jamais 403. On ne peut pas savoir qu’elle existe.',
-        'result' => 'Une interface en français, en anglais et en allemand. 438 tests PHPUnit couvrent 100 % des lignes, et chaque livraison repasse par eux.',
-        'color' => ['#6d071a', '#c2185b'],
-        'cover' => '/uploads/cover-penderie-fa50a425.webp',
-        'shots' => ['penderie-maison' => 'Les pièces du logement', 'penderie-aujourdhui' => 'La tenue du jour', 'penderie-collection' => 'La collection', 'penderie-looks' => 'Les looks de la semaine'],
-    ],
     'moni' => [
         'tagline' => 'Combien me reste-t-il vraiment ce mois-ci ? Un budget personnel qui ne quitte jamais l’appareil.',
         'problem' => 'Savoir ce qu’il reste à dépenser jusqu’à la fin du mois, sans confier ses comptes à un service en ligne.',
@@ -40,7 +30,17 @@ return [
         'difficulty' => 'La sécurité : permettre à une page web de redémarrer un service ou de restaurer une base sans ouvrir de porte. S’y ajoutent quatre rôles vérifiés à chaque requête, la double authentification et des sessions révocables.',
         'result' => 'Une installation en une ligne sur Debian ou Ubuntu, sans toucher aux sites déjà en place. Le code est public, sous licence MIT.',
         'cover' => '/uploads/cover-hostkeep-9821ed47.webp',
-        'shots' => ['hostkeep-accueil' => 'L’état du serveur', 'hostkeep-telephone' => 'Sur téléphone', 'hostkeep-sites' => 'Les sites', 'hostkeep-securite' => 'L’audit de sécurité'],
+        'shots' => ['hostkeep-accueil' => 'L’état du serveur', 'hostkeep-telephone' => 'Sur téléphone', 'hostkeep-telephone-securite' => 'L’audit, sur téléphone', 'hostkeep-sites' => 'Les sites', 'hostkeep-securite' => 'L’audit de sécurité'],
+    ],
+    'penderie' => [
+        'tagline' => 'Une garde-robe partagée en famille ou en colocation, où chacun ne voit que ce qu’il doit voir.',
+        'problem' => 'Dans un foyer, les vêtements se partagent, se prêtent et se perdent. Il fallait les ranger par logement, pièce et rangement, sans que chacun voie tout chez les autres.',
+        'role' => 'Projet d’études : j’ai développé l’application en suivant un cahier des charges, du modèle de données à l’interface.',
+        'choices' => 'Symfony 7.4 et Doctrine côté serveur, React dans les pages. Des rôles par logement, des pièces privées, et une règle simple : une ressource interdite répond 404, jamais 403. On ne peut pas savoir qu’elle existe.',
+        'result' => 'Une interface en français, en anglais et en allemand. 438 tests PHPUnit couvrent 100 % des lignes, et chaque livraison repasse par eux.',
+        'color' => ['#6d071a', '#c2185b'],
+        'cover' => '/uploads/cover-penderie-fa50a425.webp',
+        'shots' => ['penderie-maison' => 'Les pièces du logement', 'penderie-aujourdhui' => 'La tenue du jour', 'penderie-collection' => 'La collection', 'penderie-looks' => 'Les looks de la semaine'],
     ],
     'troco' => [
         'tagline' => 'Échanger des services sans argent : on aide quelqu’un, quelqu’un nous aide en retour.',
@@ -49,7 +49,7 @@ return [
         'choices' => 'L’API d’abord, avec Symfony et API Platform : ressources, filtres, validation, règles d’accès et connexion par JWT. L’interface Vue.js s’est construite dessus, en français et en anglais.',
         'result' => 'Un vrai découpage entre front et back, comme en entreprise.',
         'cover' => '/uploads/cover-troco.webp',
-        'shots' => ['troco-accueil' => 'L’accueil'],
+        'shots' => ['troco-accueil' => 'L’accueil', 'troco-telephone' => 'Sur téléphone'],
     ],
     'portfolio' => [
         'tagline' => 'Ce site, et l’outil qui gère ma recherche de stage.',
@@ -59,7 +59,7 @@ return [
         'difficulty' => 'Le serveur : 1 Go de mémoire, partagé avec une quinzaine d’autres sites. Donc ni Docker ni service supplémentaire en production, et des images en WebP plutôt qu’en AVIF, trop gourmand à encoder.',
         'result' => 'Un déploiement par releases avec retour arrière, PHPStan au niveau 8 et des tests à chaque push.',
         'cover' => '/uploads/cover-portfolio.webp',
-        'shots' => ['portfolio-accueil' => 'L’accueil', 'portfolio-candidatures' => 'Le suivi des candidatures (données fictives)', 'portfolio-pipeline' => 'Le pipeline (données fictives)'],
+        'shots' => ['portfolio-accueil' => 'L’accueil', 'portfolio-telephone' => 'Sur téléphone', 'portfolio-candidatures' => 'Le suivi des candidatures (données fictives)', 'portfolio-pipeline' => 'Le pipeline (données fictives)'],
     ],
     'meltout' => [
         'tagline' => 'Un jeu à 2 contre 2 où chaque équipe pilote une seule bougie à deux.',
@@ -78,7 +78,7 @@ return [
         'choices' => 'Des jeux de données Open Data croisés par des API REST, et des graphiques interactifs en JavaScript.',
         'result' => 'Un site disponible en plusieurs langues.',
         'cover' => '/uploads/cover-datarail.webp',
-        'shots' => ['datarail-accueil' => 'L’accueil'],
+        'shots' => ['datarail-accueil' => 'L’accueil', 'datarail-telephone' => 'Sur téléphone'],
     ],
     'recit-interactif' => [
         'tagline' => 'Une histoire qu’on lit en tapant des commandes dans un vieux terminal.',

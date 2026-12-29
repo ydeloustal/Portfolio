@@ -53,8 +53,11 @@
 </div>
 {% if phones or shots.wide %}
 <div class="pvisual"><div class="wrap">
-  {%- if phones %}<div class="duo">{% for s in phones %}{{ ui.img(s, p.title ~ ' : ' ~ s.label, '(max-width: 700px) 42vw, 300px', '', loop.first ? 'first' : 'now') }}{% endfor %}</div>
-  {%- else %}{{ ui.img(shots.wide|first, 'Capture de ' ~ p.title, '(max-width: 1280px) 92vw, 1200px', 'cover', 'first') }}{% endif -%}
+  {%- if phones %}<div class="duo" tabindex="0" role="group" aria-label="Captures de {{ p.title }}">{% for s in phones %}{{ ui.img(s, p.title ~ ' : ' ~ s.label, '(max-width: 700px) 64vw, 300px', '', loop.first ? 'first' : 'now') }}{% endfor %}</div>
+  {%- else %}
+  {# Sur téléphone, l'écran de téléphone remplace la grande capture, qui y serait illisible. #}
+  {% set tall = shots.tall|first ?: null %}
+  <picture class="{{ tall ? 'art' }}">{% if tall %}<source media="(max-width: 700px)" srcset="{{ tall.srcset ?: tall.src }}" sizes="64vw" width="{{ tall.width }}" height="{{ tall.height }}">{% endif %}{{ ui.img(shots.wide|first, 'Capture de ' ~ p.title, '(max-width: 1280px) 92vw, 1200px', 'cover', 'first') }}</picture>{% endif -%}
 </div></div>
 {% endif %}
 <div class="sheet psheet"><div class="wrap pcols">

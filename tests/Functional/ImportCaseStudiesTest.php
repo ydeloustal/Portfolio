@@ -90,6 +90,8 @@ final class ImportCaseStudiesTest extends AppTestCase
             array_push($used, ...array_keys($c['shots'] ?? []));
         }
         sort($used);
-        self::assertSame($used, array_map(static fn (string $f) => basename($f, '.webp'), glob($dir.'/captures/*.webp') ?: []));
+        $files = array_map(static fn (string $f) => basename($f, '.webp'), glob($dir.'/captures/*.webp') ?: []);
+        sort($files);
+        self::assertSame($used, $files);
     }
 }

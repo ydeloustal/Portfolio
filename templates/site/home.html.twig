@@ -32,7 +32,8 @@
 {% set phone = p.kind == 'mobile' ? (shots.tall|first ?: null) : null %}
 {% set shot = phone ?: (shots.wide|first ?: shots.tall|first ?: null) %}
 <div class="win {{ phone ? 'w-phone' : 'w-wide' }}" data-p="{{ p.slug }}" data-slot="{{ i }}" data-scene-target="window" data-action="click->scene#front">
-  {%- if shot %}{{ ui.img(shot, '', phone ? '(max-width: 700px) 216px, 340px' : (i ? '(max-width: 700px) 340px, 680px' : '(max-width: 700px) 400px, 940px'), '', i ? 'now' : 'first') }}{% else %}<span class="blank">{{ p.pitch|typo }}</span>{% endif -%}
+  <template>{{ ui.verb(p) }} {{ p.title }}</template>
+  {%- if shot %}{{ ui.img_wide(shot, phone ? '340px' : (i ? '680px' : '940px'), i ? 'now' : 'first') }}{% else %}<span class="blank">{{ p.pitch|typo }}</span>{% endif -%}
 </div>
 {% endmacro %}
 
@@ -44,12 +45,12 @@
   <div class="hero-t">
     <h1 id="h-intro">{{ (profile.intro ?: profile.name)|typo }}</h1>
     {% if profile.bio %}<p class="lead">{{ (bio[0] ~ (bio|length == 2 ? '.' : ''))|typo }}</p>{% endif %}
-    {% if profile.status or profile.searchPeriod %}<p class="seek">{% if profile.status %}<b>{{ profile.status|typo }}</b>{% endif %}{% if profile.searchPeriod %}{{ profile.status ? ', ' }}<span>{{ profile.searchPeriod|typo }}</span>{% endif %}</p>{% endif %}
+    {% if profile.status or profile.searchPeriod %}<p class="seek">{% if profile.status %}<b>{{ profile.status|typo }}</b>{% endif %}{% if profile.searchPeriod %}{% if profile.status %}<i>, </i>{% endif %}<span>{{ profile.searchPeriod|typo }}</span>{% endif %}</p>{% endif %}
     <div class="acts"><a class="pill ink" href="#contact">Me contacter{{ ui.icon('arrow', 'arr') }}</a>{% if profile.cvPath %}<a class="pill" href="{{ profile.cvPath }}">CV en PDF{% if cv_size %}<span class="sr">, {{ cv_size|typo }}</span>{% endif %}</a>{% endif %}</div>
     {% if featured|length > 1 %}
     <div class="pick" role="group" aria-label="Projet affiché dans la scène">
       {%- for p in featured -%}
-      <button type="button" data-p="{{ p.slug }}" data-scene-target="button" data-action="scene#show" data-label="{{ p.previewVerb }} {{ p.title }}" aria-pressed="{{ loop.first ? 'true' : 'false' }}">{{ ui.stk(p.layers) }}<b>{{ p.title|typo }}</b><em>{{ (p.languages|slice(0, 1)|merge(p.technologies|slice(0, 1)))|join(', ') }}</em><small>{{ p.pitch|typo }}</small></button>
+      <button type="button" data-p="{{ p.slug }}" data-scene-target="button" data-action="scene#show" aria-pressed="{{ loop.first ? 'true' : 'false' }}">{{ ui.stk(p.layers) }}<b>{{ p.title|typo }}</b><em>{{ (p.languages|slice(0, 1)|merge(p.technologies|slice(0, 1)))|join(', ') }}</em><small>{{ p.pitch|typo }}</small></button>
       {%- endfor -%}
     </div>
     {% endif %}
@@ -58,7 +59,7 @@
   {% set p = featured|first %}
   <div class="scene" data-p="{{ p.slug }}" data-scene-target="stage">
     {% for f in featured %}{{ _self.window(f, loop.index0) }}{% endfor %}
-    <a class="pill" href="{{ path('project', {slug: p.slug}) }}" data-pm="{{ p.slug }}" data-tab="view" data-scene-target="open"><span>{{ p.previewVerb }} {{ p.title }}</span>{{ ui.icon('arrow', 'arr') }}</a>
+    <a class="pill" href="{{ path('project', {slug: p.slug}) }}" data-pm="{{ p.slug }}" data-scene-target="open"><span>{{ ui.verb(p) }} {{ p.title }}</span>{{ ui.icon('arrow', 'arr') }}</a>
   </div>
   {% endif %}
 </section>
@@ -72,28 +73,33 @@
   {% set phones = p.kind == 'mobile' and shots.tall ? shots.tall|slice(0, 2) : [] %}
   {% set study = p.caseStudy %}
   <article class="case {{ cycle(['l', 'r'], loop.index0) }}" data-p="{{ p.slug }}">
-    <div class="case-v{{ phones ? ' phones' }}">
-      {%- if phones %}{% for s in phones %}{{ ui.img(s, loop.first ? p.title ~ ' : ' ~ s.label : '', '(max-width: 700px) 196px, 290px') }}{% endfor %}
-      {%- elseif shots.wide %}{{ ui.img(shots.wide|first, 'Capture de ' ~ p.title, '(max-width: 1100px) 100vw, 860px', 'main') }}{% if shots.tall %}{{ ui.img(shots.tall|first, '', '(max-width: 700px) 132px, 206px', 'over') }}{% endif %}
-      {%- else %}<span class="blank">{{ p.pitch|typo }}</span>{% endif -%}
-    </div>
-    <div class="case-t">
+    <div class="case-h">
       <p class="k">{{ ui.kind(p) }}</p>
       <h3>{{ p.title|typo }}</h3>
+      <p class="pitch">{{ p.pitch|typo }}</p>
+    </div>
+    <div class="case-b">
       {% if study %}{{ ui.study(study|filter((v, k) => k not in ['Mon rôle', 'La difficulté'])) }}{% else %}<p class="sum">{{ p.summary|typo }}</p>{% endif %}
       {{ ui.acts(p) }}
+    </div>
+    <div class="case-v{{ phones ? ' phones' }}{{ not phones and shots.tall ? ' both' }}">
+      {%- if phones %}{% for s in phones %}{{ ui.img(s, loop.first ? p.title ~ ' : ' ~ s.label : '', '(max-width: 700px) 70vw, 290px', '', loop.first and loop.parent.loop.first ? 'now') }}{% endfor %}
+      {%- elseif shots.wide %}{{ ui.img(shots.wide|first, 'Capture de ' ~ p.title, '(max-width: 1100px) 100vw, 860px', 'main') }}{% if shots.tall %}{{ ui.img(shots.tall|first, p.title ~ ' sur téléphone', '(max-width: 700px) 62vw, 206px', 'over') }}{% endif %}
+      {%- else %}<span class="blank">{{ p.pitch|typo }}</span>{% endif -%}
     </div>
   </article>
   {% endfor %}
 
   {% if others %}
+  <div class="others">
   <h3 class="h-more">{{ others|length == 1 ? 'Et un autre' : 'Et ' ~ ({2: 'deux', 3: 'trois', 4: 'quatre', 5: 'cinq', 6: 'six', 7: 'sept', 8: 'huit', 9: 'neuf'}[others|length] ?? others|length) ~ ' autres' }}</h3>
   <ul class="more">
     {%- for p in others -%}
     {% set shots = project_shots(p) %}{% set shot = shots.wide|first ?: shots.tall|first ?: null %}
-    <li data-p="{{ p.slug }}"><span class="mini">{% if shot %}{{ ui.img(shot, '', '(max-width: 700px) 112px, 168px') }}{% else %}<span class="blank" aria-hidden="true">{{ p.kindLabel }}</span>{% endif %}</span><div><h4><a href="{{ path('project', {slug: p.slug}) }}" data-pm="{{ p.slug }}">{{ p.title|typo }}</a></h4><p>{{ p.pitch|typo }}</p><span class="go" aria-hidden="true">{{ p.previewVerb }}</span></div></li>
+    <li data-p="{{ p.slug }}"><span class="mini">{% if shot %}{{ ui.img(shot, '', '(max-width: 700px) 96px, 168px') }}{% else %}<span class="blank" aria-hidden="true">{{ p.kindLabel }}</span>{% endif %}</span><div><h4><a href="{{ path('project', {slug: p.slug}) }}" data-pm="{{ p.slug }}">{{ p.title|typo }}</a></h4><p>{{ p.pitch|typo }}</p><span class="go" aria-hidden="true">{{ ui.verb(p) }}</span></div></li>
     {%- endfor -%}
   </ul>
+  </div>
   {% endif %}
 </section>
 {% endif %}
@@ -162,14 +168,11 @@
 <div hidden>
 {%- for p in featured|merge(others) -%}
 {% set study = p.caseStudy %}
-<template id="pm-{{ p.slug }}"><p class="k">{{ ui.kind(p) }}</p><h2 class="pm-title" id="pm-title" tabindex="-1">{{ p.title|typo }}</h2><p class="pm-lead">{{ (study ? p.pitch : p.summary)|typo }}</p><div class="acts">{% if p.demoUrl %}<a class="pill" href="{{ p.demoUrl }}" target="_blank" rel="noopener">Site en ligne{{ ui.icon('ext') }}<span class="sr"> (nouvel onglet)</span></a>{% endif %}{% if p.repoUrl %}<a class="pill" href="{{ p.repoUrl }}" target="_blank" rel="noopener">{{ ui.icon('gh') }}Code<span class="sr"> (nouvel onglet)</span></a>{% endif %}</div>{% if study %}{{ ui.study(study) }}{% endif %}<dl class="facts">{% if p.technologies %}<div><dt>Technologies</dt><dd>{{ p.technologies|join(', ') }}</dd></div>{% endif %}{% if p.languages %}<div><dt>Langages</dt><dd>{{ p.languages|join(', ') }}</dd></div>{% endif %}</dl><a class="pm-full" href="{{ path('project', {slug: p.slug}) }}">Lire la page complète{{ ui.icon('arrow', 'arr') }}</a></template>
+<template id="pm-{{ p.slug }}"><p class="k">{{ ui.kind(p) }}</p><h2 class="pm-title" id="pm-title" tabindex="-1">{{ p.title|typo }}</h2><p class="pm-lead">{{ (study ? p.pitch : p.summary)|typo }}</p><div class="acts">{% if p.demoUrl %}<a class="pill site" href="{{ p.demoUrl }}" target="_blank" rel="noopener">Site en ligne{{ ui.icon('ext') }}<span class="sr"> (nouvel onglet)</span></a>{% endif %}{% if p.repoUrl %}<a class="pill" href="{{ p.repoUrl }}" target="_blank" rel="noopener">{{ ui.icon('gh') }}Code<span class="sr"> (nouvel onglet)</span></a>{% endif %}</div><div class="pm-slot"></div>{% if study %}{{ ui.study(study) }}{% endif %}<dl class="facts">{% if p.technologies %}<div><dt>Technologies</dt><dd>{{ p.technologies|join(', ') }}</dd></div>{% endif %}{% if p.languages %}<div><dt>Langages</dt><dd>{{ p.languages|join(', ') }}</dd></div>{% endif %}</dl><a class="pm-full" href="{{ path('project', {slug: p.slug}) }}">Lire la page complète{{ ui.icon('arrow', 'arr') }}</a></template>
 {%- endfor -%}
 </div>
 <dialog class="pm" id="pm" aria-labelledby="pm-title" data-controller="project-window" data-project-window-css-value="{{ asset('styles/window.css') }}">
-  <div class="pm-top" data-project-window-target="top">
-    <span class="pm-grip" aria-hidden="true"></span>
-    <div class="pm-tabs" role="group" aria-label="Affichage"><button type="button" data-tab="info" aria-pressed="true">Le projet</button><button type="button" data-tab="view" aria-pressed="false">Aperçu</button></div>
-  </div>
+  <div class="pm-top" aria-hidden="true"><span class="pm-pos"></span></div>
   <section class="pm-info" aria-label="Le projet">
     <div class="pm-body"></div>
     <nav class="pm-nav" aria-label="Autres projets"><button type="button" class="pm-prev">{{ ui.icon('arrow') }}<span></span></button><span class="pm-pos" aria-hidden="true"></span><button type="button" class="pm-next"><span></span>{{ ui.icon('arrow') }}</button></nav>

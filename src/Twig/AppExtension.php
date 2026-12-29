@@ -129,7 +129,7 @@ final class AppExtension
     }
 
     /**
-     * Projets où l'on peut vérifier un groupe de compétences, les plus concernés d'abord.
+     * Projets où l'on peut vérifier un groupe de compétences : les plus concernés, dans l'ordre d'affichage du site.
      *
      * @param list<string>  $names
      * @param list<Project> $projects
@@ -154,7 +154,10 @@ final class AppExtension
         $score = array_filter($score);
         arsort($score); // tri stable : à égalité, l'ordre d'affichage des projets est gardé
 
-        return array_map(static fn (int $i) => $projects[$i], \array_slice(array_keys($score), 0, $max));
+        $best = \array_slice(array_keys($score), 0, $max);
+        sort($best);
+
+        return array_map(static fn (int $i) => $projects[$i], $best);
     }
 
     /**
@@ -237,9 +240,10 @@ final class AppExtension
         $nb = "\u{00A0}";
 
         return (string) preg_replace(
-            ['/ ([:;?!»])/u', '/« /u', '/(\d) (semaines?|secondes?|s|Ko|Mo|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\b/u'],
+            ['/ ([:;?!»%])/u', '/« /u', '/(\d) (semaines?|secondes?|s|Ko|Mo|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\b/u'],
             [$nb.'$1', '«'.$nb, '$1'.$nb.'$2'],
-            str_replace("'", '’', $s),
+            // « reste-t-il » ne se coupe pas en fin de ligne (gluon de mots après chaque trait d'union)
+            preg_replace('/-t-(ils?|elles?|on)\b/u', "-\u{2060}t-\u{2060}$1", str_replace("'", '’', $s)) ?? $s,
         );
     }
 

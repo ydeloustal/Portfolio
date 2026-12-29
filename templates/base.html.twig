@@ -30,10 +30,13 @@
 <header class="top" data-controller="nav">
   <div class="wrap bar">
     <a class="brand" href="{{ path('home') }}"{% if on_home %} aria-current="page"{% endif %}><span class="mark" aria-hidden="true"></span>{{ profile.name }}</a>
-    <nav aria-label="Sections">
+    {# Sur téléphone, la navigation devient un menu : un popover natif, qui se ferme avec Échap ou d'un appui à côté. #}
+    <button class="burger" type="button" popovertarget="menu" aria-label="Menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
+    <nav id="menu" aria-label="Sections" popover>
       {%- for id, label in {projets: 'Projets', parcours: 'Parcours', contact: 'Contact'} -%}
         <a href="{{ on_home ? '' : path('home') }}#{{ id }}"{% if nav_active|default('') == id %} aria-current="true"{% endif %}>{{ label }}</a>
       {%- endfor -%}
+      {%- if profile.cvPath %}<a class="in-menu" href="{{ profile.cvPath }}">CV en PDF</a>{% endif -%}
     </nav>
     <button class="theme" type="button" data-controller="theme" data-action="theme#toggle" aria-label="Changer de thème"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5Z" fill="currentColor"/></svg></button>
   </div>

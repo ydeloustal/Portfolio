@@ -14,7 +14,9 @@ export default class extends Controller {
     connect() {
         this.fieldTargets.forEach((f) => {
             const input = this.input(f);
-            input.addEventListener('blur', () => { if (input.value) this.mark(f, this.invalid(f)); });
+            // Un temps d'attente : quitter le champ en appuyant sur « Envoyer » ferait descendre le bouton sous le doigt,
+            // et l'appui serait perdu.
+            input.addEventListener('blur', () => { setTimeout(() => { if (input.value && document.activeElement !== input) this.mark(f, this.invalid(f)); }, 250); });
             input.addEventListener('input', () => {
                 if (f.classList.contains('bad')) this.mark(f, this.invalid(f));
                 this.okTarget.classList.remove('on');

@@ -194,14 +194,13 @@ final class SiteController extends AbstractController
             $host = null !== $p->demoUrl ? (string) parse_url($p->demoUrl, \PHP_URL_HOST) : '';
             // Le portfolio s'affiche lui-même : sur le même domaine, le cadre charge la page d'accueil locale.
             $frame = $host === $request->getHost() ? $this->generateUrl('home') : $p->demoUrl;
-            $shots = 'cover' === $mode ? $this->twig->shots($p) : ['wide' => [], 'tall' => []];
+            $shots = $this->twig->shots($p);
             $data['order'][] = $p->slug;
             $data['p'][$p->slug] = [
                 'slug' => $p->slug,
                 'title' => str_replace("'", '’', $p->title),
                 'kind' => $p->kind,
                 'mode' => $mode,
-                'verb' => $p->previewVerb(),
                 'frame' => 'frame' === $mode ? $frame : null,
                 'open' => $p->demoUrl,
                 'host' => $host,

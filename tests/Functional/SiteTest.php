@@ -23,13 +23,6 @@ final class SiteTest extends AppTestCase
         $this->crud->create('projects', $fields + ['title' => ucfirst($slug), 'slug' => $slug, 'summary' => 'Résumé de '.$slug, 'pinned' => true]);
     }
 
-    /** Sans le mode debug, les pages d'erreur sont celles des visiteurs. */
-    private function production(): void
-    {
-        static::ensureKernelShutdown();
-        $this->client = static::createClient(['debug' => false]);
-    }
-
     public function testHomeRendersContentFromDatabase(): void
     {
         $this->crud->update('profile', $this->crud->singleton('profile'), [
@@ -65,7 +58,7 @@ final class SiteTest extends AppTestCase
         self::assertSame('frame', $data['p']['troco']['mode']);
         self::assertSame('https://troco.example.com', $data['p']['troco']['frame']);
         self::assertSame('emulator', $data['p']['calculatrice']['mode']);
-        self::assertSame('Essayer', $data['p']['calculatrice']['verb']);
+        self::assertSame('Essayer', $crawler->filter('.more [data-pm="calculatrice"]')->closest('li')?->filter('.go')->text());
 
         self::assertSame(['Interface web et mobile', 'Outils du quotidien'], $crawler->filter('.skg h3')->each(fn ($h) => $h->text()));
         self::assertSame('Vue.js', $crawler->filter('.skg')->first()->filter('p')->first()->text());
@@ -91,6 +84,9 @@ final class SiteTest extends AppTestCase
         self::assertSame(1, $crawler->filter('.pick [data-p="un"] svg.stk.on-ui.on-api')->count(), 'Couches déduites des langages');
         self::assertSame(['un', 'deux', 'trois'], $crawler->filter('.case')->each(fn ($c) => $c->attr('data-p')));
         self::assertSame(['quatre', 'zero'], $crawler->filter('.more li')->each(fn ($c) => $c->attr('data-p')));
+        // Le même ordre partout : scène, fenêtre de projet, plan du site
+        self::assertSame(['un', 'deux', 'trois'], $crawler->filter('.win')->each(fn ($c) => $c->attr('data-p')));
+        self::assertSame(['un', 'deux', 'trois', 'quatre', 'zero'], json_decode($crawler->filter('script#pdata')->text(), true, 512, \JSON_THROW_ON_ERROR)['order']);
     }
 
     /** Aucun projet, aucun texte : la page reste utilisable (première installation). */
@@ -112,7 +108,8 @@ final class SiteTest extends AppTestCase
         $this->em->flush();
         $crawler = $this->client->request('GET', '/');
         $data = json_decode($crawler->filter('script#pdata')->text(), true, 512, \JSON_THROW_ON_ERROR)['p'];
-        self::assertSame(['cover', 'Voir', null], [$data['refuse']['mode'], $data['refuse']['verb'], $data['refuse']['frame']], 'Site qui refuse le cadre : captures et lien');
+        self::assertSame(['cover', null], [$data['refuse']['mode'], $data['refuse']['frame']], 'Site qui refuse le cadre : captures et lien');
+        self::assertSame('Voir Refuse', $crawler->filter('.case[data-p="refuse"] a[data-pm]')->text());
         self::assertSame('https://moni.example.com', $data['refuse']['open']);
         self::assertSame('/', $data['portfolio']['frame'], 'Le portfolio s’affiche lui-même depuis la même origine');
     }
@@ -173,8 +170,7 @@ final class SiteTest extends AppTestCase
     public function testFrontendAssetsAreCspCompatible(): void
     {
         $this->project('troco');
-        $this->production();
-        foreach (['/', '/projets/troco', '/confidentialite', '/admin/login', '/inconnu'] as $path) {
+        foreach (['/', '/projets/troco', '/confidentialite', '/admin/login', '/_error/404', '/_error/500'] as $path) {
             $crawler = $this->client->request('GET', $path);
             $csp = (string) $this->client->getResponse()->headers->get('Content-Security-Policy');
             self::assertMatchesRegularExpression("/script-src 'self' 'nonce-([^']+)'(;|$)/", $csp, $path);
@@ -192,6 +188,8 @@ final class SiteTest extends AppTestCase
         $this->client->request('GET', '/');
         self::assertSelectorExists('link[rel="stylesheet"][href^="/assets/styles/app-"]');
         self::assertSelectorExists('nav[aria-label="Sections"] a[href="#contact"]');
+        self::assertSelectorExists('button[popovertarget="menu"][aria-label="Menu"]', 'Menu du téléphone, sans JavaScript');
+        self::assertSelectorExists('button + nav[id="menu"][popover]');
         self::assertSelectorExists('link[rel="preload"][as="font"][href^="/assets/fonts/SchibstedGrotesk-latin-"]');
         self::assertSelectorExists('#pm[data-project-window-css-value^="/assets/styles/window-"]');
     }
@@ -204,8 +202,9 @@ final class SiteTest extends AppTestCase
 
     public function testNotFoundPageIsOurs(): void
     {
-        $this->production();
         $this->client->request('GET', '/page-inconnue');
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', '/_error/404');
         self::assertResponseStatusCodeSame(404);
         self::assertSelectorTextContains('h1', 'Cette page n’existe pas');
         self::assertSelectorExists('html[lang="fr"]');

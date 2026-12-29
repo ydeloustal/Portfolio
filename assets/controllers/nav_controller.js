@@ -3,6 +3,8 @@ import { Controller } from '@hotwired/stimulus';
 /** Barre du haut : marque la section lue (accueil) et se détache du fond dès qu'on défile. */
 export default class extends Controller {
     connect() {
+        const menu = this.element.querySelector('nav');
+        menu.addEventListener('click', (e) => { if (e.target.closest('a') && menu.matches(':popover-open')) menu.hidePopover(); });
         this.links = [...this.element.querySelectorAll('nav a')].filter((a) => a.pathname === location.pathname && a.hash);
         this.sections = this.links.map((a) => document.getElementById(a.hash.slice(1)));
         let raf = 0;

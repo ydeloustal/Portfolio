@@ -1,15 +1,16 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { framePreview, shotsPreview } from '../previews/frame.js';
+import { framePreview, shotsPreview, swipePreview } from '../previews/frame.js';
 import { small } from '../previews/shared.js';
 
 /**
- * Fenêtre de projet : le projet à gauche, l'aperçu à essayer à droite ; sur petit écran, une feuille qui monte
- * du bas avec deux onglets. Ouverte, elle prend l'adresse de la page du projet : on peut la partager, la recharger
+ * Fenêtre de projet : le projet à gauche, l'aperçu à essayer à droite. Sur petit écran, elle occupe tout l'écran
+ * et se lit d'un seul défilement : un site réduit dans un cadre n'y est pas utilisable au doigt, des captures à
+ * faire glisser et un lien vers le site le remplacent. Ouverte, elle prend l'adresse de la page du projet : on peut la partager, la recharger
  * ou revenir en arrière. Sans JavaScript, chaque lien [data-pm] mène simplement à cette page.
  */
 export default class extends Controller {
-    static targets = ['top', 'status'];
+    static targets = ['status'];
     static values = { css: String };
 
     connect() {
@@ -23,8 +24,7 @@ export default class extends Controller {
         this.info = dlg.querySelector('.pm-info');
         this.prevB = dlg.querySelector('.pm-prev');
         this.nextB = dlg.querySelector('.pm-next');
-        this.pos = dlg.querySelector('.pm-pos');
-        this.tabs = [...dlg.querySelectorAll('.pm-tabs button')];
+        this.pos = dlg.querySelectorAll('.pm-pos');
         this.live = null;
         this.pushed = false;
 
@@ -36,9 +36,9 @@ export default class extends Controller {
             const a = e.target.closest('a[data-pm]');
             if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
-            this.open(a.dataset.pm, 'push', a.dataset.tab);
+            this.open(a.dataset.pm, 'push');
         };
-        this.onMedia = () => { if (dlg.open && !small.matches) this.live?.start(); };
+        this.onMedia = () => { if (dlg.open) this.render(this.slug); }; // rotation du téléphone, fenêtre redimensionnée
         addEventListener('popstate', this.onPop);
         document.addEventListener('click', this.onClick);
         small.addEventListener('change', this.onMedia);
@@ -48,7 +48,6 @@ export default class extends Controller {
         dlg.addEventListener('click', (e) => { if (e.target === dlg) this.close(); });
         this.prevB.addEventListener('click', () => this.open(this.prevB.dataset.go, 'replace'));
         this.nextB.addEventListener('click', () => this.open(this.nextB.dataset.go, 'replace'));
-        this.tabs.forEach((b) => b.addEventListener('click', () => this.setTab(b.dataset.tab)));
         dlg.addEventListener('keydown', (e) => {
             if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input, textarea, select, [contenteditable], [role="group"]')) return;
             const go = { ArrowLeft: this.prevB, ArrowRight: this.nextB }[e.key];
@@ -58,7 +57,6 @@ export default class extends Controller {
             const kept = this.element.contains(e.target) && !this.body.contains(e.target) && !this.view.contains(e.target);
             this.open(go.dataset.go, 'replace').then(() => { if (!kept) this.body.querySelector('.pm-title')?.focus(); });
         });
-        this.dragToClose();
 
         // Les styles de la fenêtre arrivent quand la page est au repos, bien avant le premier clic.
         (window.requestIdleCallback || setTimeout)(() => this.styles());
@@ -67,7 +65,7 @@ export default class extends Controller {
         const m = location.hash.match(/^#p-([a-z0-9-]+)$/);
         if (m && this.projects.p[m[1]]) {
             history.replaceState(null, '', this.home);
-            this.open(m[1], 'push', 'view');
+            this.open(m[1], 'push');
         }
     }
 
@@ -90,12 +88,6 @@ export default class extends Controller {
         return this.ready;
     }
 
-    setTab(t) {
-        this.element.dataset.tab = t;
-        this.tabs.forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === t ? 'true' : 'false'));
-        if (t === 'view') this.live?.start();
-    }
-
     async render(slug) {
         const { order, p: all } = this.projects;
         const p = all[slug];
@@ -113,13 +105,14 @@ export default class extends Controller {
             button.querySelector('span').textContent = all[to].title;
             button.setAttribute('aria-label', `Projet ${word} : ${all[to].title}`);
         }
-        this.pos.textContent = `${i + 1} / ${n}`;
-        this.tabs[1].textContent = p.verb;
-        const live = p.mode === 'emulator' ? await this.emulator(p) : (p.mode === 'frame' ? framePreview : shotsPreview)(p);
+        this.pos.forEach((e) => { e.textContent = `${i + 1} / ${n}`; });
+        const host = small.matches ? this.body.querySelector('.pm-slot') : this.view;
+        const preview = small.matches ? swipePreview : (p.mode === 'frame' ? framePreview : shotsPreview);
+        const live = p.mode === 'emulator' ? await this.emulator(p) : preview(p);
         if (this.slug !== slug) return; // un autre projet a été demandé entre-temps
         this.live = live;
-        this.view.replaceChildren(live.el);
-        if (!small.matches || this.element.dataset.tab === 'view') live.start();
+        host.replaceChildren(live.el);
+        live.start();
     }
 
     /** Programmes reproduits dans la page : leur code n'est téléchargé que si on en ouvre un. */
@@ -128,13 +121,16 @@ export default class extends Controller {
         return (EMULATORS[p.slug] || shotsPreview)(p);
     }
 
-    async open(slug, mode, tab) {
+    async open(slug, mode) {
         const p = this.projects.p[slug];
         if (!p) return;
         const dlg = this.element;
         const url = `${this.projects.base}${slug}`;
         if (mode === 'push') {
             if (location.pathname === url) return; // double clic : elle s'ouvre déjà
+            // Au retour, le navigateur ramènerait la page à la dernière ancre suivie (#parcours) : on rend nous-mêmes la position.
+            history.scrollRestoration = 'manual';
+            this.scroll = scrollY;
             history.pushState({ pm: slug }, '', url);
             this.pushed = true;
             this.length = history.length;
@@ -142,7 +138,6 @@ export default class extends Controller {
         if (mode === 'replace') history.replaceState({ pm: slug }, '', url);
         await this.styles();
         if (mode !== 'none' && location.pathname !== url) return; // retour arrière pendant le chargement
-        if (!dlg.open) this.setTab(tab || 'info');
         const rendered = this.render(slug);
         if (!dlg.open) dlg.showModal();
         await rendered;
@@ -155,6 +150,13 @@ export default class extends Controller {
         this.live = null;
         this.element.close();
         this.statusTarget.textContent = '';
+        const top = this.scroll;
+        this.scroll = null;
+        if (top == null) return;
+        const back = () => scrollTo({ top, behavior: 'instant' });
+        back();
+        // Le navigateur place la page juste après « popstate » : on repasse derrière lui, puis on lui rend la main.
+        setTimeout(() => { back(); history.scrollRestoration = 'auto'; }, 60);
     }
 
     close() {
@@ -162,28 +164,5 @@ export default class extends Controller {
         const clean = this.pushed && history.length === this.length;
         this.pushed = false;
         if (clean) history.back(); else { history.replaceState(null, '', this.home); this.finish(); }
-    }
-
-    /** Sur mobile, la fenêtre est une feuille : on la ferme en la tirant vers le bas par sa poignée. */
-    dragToClose() {
-        const dlg = this.element;
-        const top = this.topTarget;
-        let y0 = null;
-        let dy = 0;
-        top.addEventListener('pointerdown', (e) => {
-            if (!small.matches || e.target.closest('button')) return;
-            y0 = e.clientY; dy = 0; top.setPointerCapture(e.pointerId); dlg.style.transition = 'none';
-        });
-        top.addEventListener('pointermove', (e) => {
-            if (y0 === null) return;
-            dy = Math.max(0, e.clientY - y0); dlg.style.transform = `translateY(${dy}px)`;
-        });
-        const release = () => {
-            if (y0 === null) return;
-            y0 = null; dlg.style.transition = ''; dlg.style.transform = '';
-            if (dy > 110) this.close();
-        };
-        top.addEventListener('pointerup', release);
-        top.addEventListener('pointercancel', release);
     }
 }

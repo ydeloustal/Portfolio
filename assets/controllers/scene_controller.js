@@ -21,11 +21,14 @@ export default class extends Controller {
         const button = this.buttonTargets.find((b) => b.dataset.p === slug);
         if (!button) return;
         let slot = 0;
-        for (const w of this.windowTargets) w.dataset.slot = w.dataset.p === slug ? 0 : (slot += 1);
+        for (const w of this.windowTargets) {
+            const front = w.dataset.p === slug;
+            w.dataset.slot = front ? 0 : (slot += 1);
+            if (front) this.openTarget.firstElementChild.replaceChildren(w.querySelector('template').content.cloneNode(true));
+        }
         for (const b of this.buttonTargets) b.setAttribute('aria-pressed', b === button ? 'true' : 'false');
         this.stageTarget.dataset.p = slug;
         this.openTarget.dataset.pm = slug;
         this.openTarget.href = this.openTarget.href.replace(/[^/]+$/, slug);
-        this.openTarget.firstElementChild.textContent = button.dataset.label;
     }
 }

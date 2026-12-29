@@ -44,8 +44,15 @@ final class AppExtensionTest extends TestCase
         };
         $projects = [$make('jeu', ['Unity'], ['C#']), $make('api', ['Symfony', 'MariaDB'], ['PHP']), $make('site', ['HTML/CSS', 'API REST'], ['Vue'])];
         $slugs = fn (array $names) => array_map(static fn (Project $p) => $p->slug, $this->ext()->seenIn($names, $projects));
-        self::assertSame(['api', 'site'], $slugs(['php', 'symfony', 'sql', 'rest-api']), 'Le projet le plus concerné d’abord');
+        self::assertSame(['api', 'site'], $slugs(['vuejs', 'css', 'rest-api', 'php']), 'Ordre du site, même si le second est plus concerné');
+        self::assertSame(['site'], array_map(static fn (Project $p) => $p->slug, $this->ext()->seenIn(['vuejs', 'css', 'php'], $projects, 1)), 'Les plus concernés sont gardés');
         self::assertSame(['site'], $slugs(['vuejs', 'css']));
         self::assertSame([], $slugs(['photoshop']));
+    }
+
+    public function testInvertedQuestionsAreNotCutAtTheEndOfALine(): void
+    {
+        $j = "\u{2060}";
+        self::assertSame("reste-{$j}t-{$j}il, peut-être", $this->ext()->typo('reste-t-il, peut-être'));
     }
 }

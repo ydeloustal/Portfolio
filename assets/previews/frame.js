@@ -1,11 +1,11 @@
-import { boxSize, esc, icon, note, openLink, small, tools } from './shared.js';
+import { boxSize, esc, icon, note, openLink, tools } from './shared.js';
 
 /** Site web, expérience interactive ou app en ligne : le vrai site dans un cadre, mis à l'échelle. */
 export function framePreview(p) {
     const web = p.kind === 'web';
     const game = p.kind === 'interactive';
-    const SIZES = { desk: [1280, 800], mob: [390, 844], tab: [720, 900] };
-    let dev = p.kind === 'mobile' || (web && small.matches) ? 'mob' : (game && small.matches ? 'tab' : 'desk');
+    const SIZES = { desk: [1280, 800], mob: [390, 844] };
+    let dev = p.kind === 'mobile' ? 'mob' : 'desk';
     const el = document.createElement('div');
     el.className = 'pv pv-' + p.kind;
     el.innerHTML = tools(`<b>${esc(p.host)}</b>`,
@@ -85,6 +85,40 @@ export function framePreview(p) {
     };
 }
 
+const tall = (s) => s.height > s.width;
+
+function picture(p, s, sizes) {
+    const img = new Image(s.width, s.height);
+    img.alt = `${p.title} : ${s.label}`;
+    if (s.srcset) { img.sizes = sizes; img.srcset = s.srcset; }
+    img.src = s.src;
+    return img;
+}
+
+/**
+ * Petit écran : les captures se font glisser du doigt. On montre les écrans de téléphone s'il y en a ;
+ * une capture d'ordinateur n'y serait qu'une réduction illisible.
+ */
+export function swipePreview(p) {
+    const el = document.createElement('div');
+    const phones = p.shots.filter(tall);
+    const shots = phones.length ? phones : p.shots;
+    if (shots.length) {
+        el.className = 'swipe' + (phones.length ? ' tall' : '') + (shots.length === 1 ? ' one' : '');
+        el.tabIndex = 0;
+        el.setAttribute('role', 'group');
+        el.setAttribute('aria-label', 'Captures');
+        shots.forEach((s) => {
+            const figure = document.createElement('figure');
+            const caption = document.createElement('figcaption');
+            caption.textContent = s.label;
+            figure.append(picture(p, s, phones.length ? '64vw' : '88vw'), caption);
+            el.append(figure);
+        });
+    }
+    return { el, start() {}, stop() {} };
+}
+
 /** Rien à essayer ici : les captures du projet, une à la fois, chacune avec son nom. */
 export function shotsPreview(p) {
     const el = document.createElement('div');
@@ -95,24 +129,19 @@ export function shotsPreview(p) {
         figure.innerHTML = `<p class="pv-none">${esc(p.pitch)}</p>`;
         return { el, start() {}, stop() {} };
     }
-    // Sur un petit écran, les captures de téléphone passent devant : les autres y seraient illisibles.
-    const shots = small.matches ? [...p.shots].sort((a, b) => (b.height > b.width) - (a.height > a.width)) : p.shots;
     const show = (i) => {
-        const s = shots[i];
-        const img = new Image(s.width, s.height);
-        img.alt = `${p.title} : ${s.label}`;
-        if (s.srcset) { img.sizes = s.height > s.width ? '400px' : '(max-width: 899px) 90vw, 860px'; img.srcset = s.srcset; }
-        img.src = s.src;
-        figure.className = s.height > s.width ? 'tall' : '';
+        const s = p.shots[i];
+        const img = picture(p, s, tall(s) ? '400px' : '860px');
+        figure.className = tall(s) ? 'tall' : '';
         figure.replaceChildren(img);
         el.querySelectorAll('.pv-pick button').forEach((b, k) => b.setAttribute('aria-pressed', k === i ? 'true' : 'false'));
     };
-    if (shots.length > 1) {
+    if (p.shots.length > 1) {
         const pick = document.createElement('div');
         pick.className = 'pv-pick';
         pick.setAttribute('role', 'group');
         pick.setAttribute('aria-label', 'Captures');
-        pick.innerHTML = shots.map((s, i) => `<button type="button" data-shot="${i}">${esc(s.label)}</button>`).join('');
+        pick.innerHTML = p.shots.map((s, i) => `<button type="button" data-shot="${i}">${esc(s.label)}</button>`).join('');
         pick.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(Number(b.dataset.shot)); });
         el.append(pick);
     }

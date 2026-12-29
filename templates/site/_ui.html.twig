@@ -6,20 +6,27 @@
 {% macro stk(layers) %}<svg class="stk{% for l in layers %} on-{{ l }}{% endfor %}" viewBox="0 0 16 16" aria-hidden="true"><rect class="ui" x="1" y="1.6" width="14" height="3.4" rx="1.7"/><rect class="api" x="1" y="6.3" width="14" height="3.4" rx="1.7"/><rect class="db" x="1" y="11" width="14" height="3.4" rx="1.7"/></svg>{% endmacro %}
 
 {# Image d'un projet : « img » vient de image() ou de project_shots(). load : « first » pour l'image principale du premier écran, « now » pour les autres images visibles d'emblée. #}
+{# Même image, mais jamais téléchargée sur téléphone, où son bloc est masqué. #}
+{% macro img_wide(img, sizes, load) %}<picture><source media="(max-width: 700px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">{{ _self.img(img, '', sizes, '', load) }}</picture>{% endmacro %}
+
 {% macro img(img, alt, sizes, class, load) %}<img{% if class %} class="{{ class }}"{% endif %} src="{{ img.src }}"{% if img.srcset %} srcset="{{ img.srcset }}" sizes="{{ sizes }}"{% endif %} width="{{ img.width }}" height="{{ img.height }}" alt="{{ alt }}"{% if load == 'first' %} fetchpriority="high"{% elseif load != 'now' %} loading="lazy" decoding="async"{% endif %}>{% endmacro %}
 
 {# Ligne « Application mobile, 2026 » #}
 {% macro kind(p) %}{{ p.kindLabel }}{% if p.date %}, {{ p.date|date('Y') }}{% endif %}{% endmacro %}
 
-{# Actions d'un projet, toujours dans le même ordre et avec les mêmes mots. #}
+{# Actions d'un projet, toujours dans le même ordre et avec les mêmes mots.
+   Sur l'accueil d'un téléphone, une seule action par projet : la fenêtre donne accès au reste. #}
 {% macro acts(p, page) %}
 <div class="acts">
-  {%- if page %}{% if p.previewMode != 'cover' %}<a class="pill ink" href="{{ path('home') }}#p-{{ p.slug }}">Essayer ici<span class="sr"> {{ p.title }}</span></a>{% endif %}
-  {%- else %}<a class="pill ink" href="{{ path('project', {slug: p.slug}) }}" data-pm="{{ p.slug }}" data-tab="view">{{ p.previewVerb }}<span class="sr"> {{ p.title }}</span></a><a class="pill" href="{{ path('project', {slug: p.slug}) }}">Étude de cas<span class="sr"> de {{ p.title }}</span></a>{% endif -%}
-  {%- if p.demoUrl and page %}<a class="pill" href="{{ p.demoUrl }}" target="_blank" rel="noopener">Site en ligne{{ _self.icon('ext') }}<span class="sr"> (nouvel onglet)</span></a>{% endif -%}
-  {%- if p.repoUrl %}<a class="pill" href="{{ p.repoUrl }}" target="_blank" rel="noopener">{{ _self.icon('gh') }}Code<span class="sr"> de {{ p.title }} (nouvel onglet)</span></a>{% endif -%}
+  {%- if page %}{% if p.previewMode != 'cover' %}<a class="pill ink wide-only" href="{{ path('home') }}#p-{{ p.slug }}">Essayer ici<span class="sr"> {{ p.title }}</span></a>{% endif %}
+  {%- else %}<a class="pill ink" href="{{ path('project', {slug: p.slug}) }}" data-pm="{{ p.slug }}"><span>{{ _self.verb(p) }} <span class="name">{{ p.title }}</span></span></a><a class="pill wide-only" href="{{ path('project', {slug: p.slug}) }}">Étude de cas<span class="sr"> de {{ p.title }}</span></a>{% endif -%}
+  {%- if p.demoUrl and page %}<a class="pill site" href="{{ p.demoUrl }}" target="_blank" rel="noopener">Site en ligne{{ _self.icon('ext') }}<span class="sr"> (nouvel onglet)</span></a>{% endif -%}
+  {%- if p.repoUrl %}<a class="pill{{ page ? '' : ' wide-only' }}" href="{{ p.repoUrl }}" target="_blank" rel="noopener">{{ _self.icon('gh') }}Code<span class="sr"> de {{ p.title }} (nouvel onglet)</span></a>{% endif -%}
 </div>
 {% endmacro %}
+
+{# « Essayer » demande un cadre à la bonne taille : sur petit écran, la fenêtre montre des captures, donc « Voir ». #}
+{% macro verb(p) %}{% if p.previewMode == 'frame' %}<span class="try-it">{{ p.previewVerb }}</span><span class="see-it">Voir</span>{% else %}{{ p.previewVerb }}{% endif %}{% endmacro %}
 
 {# Étude de cas : seules les parties remplies. #}
 {% macro study(parts) %}<dl class="study">{% for name, text in parts %}<div><dt>{{ name }}</dt><dd>{{ text|typo }}</dd></div>{% endfor %}</dl>{% endmacro %}
