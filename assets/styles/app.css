@@ -443,20 +443,17 @@ footer a{display:inline-flex;align-items:center;min-height:32px;text-underline-o
   .hero-t .acts{display:grid;grid-template-columns:1fr 1fr;margin-top:var(--s4)}
   .hero-t .pill{justify-content:center;min-height:50px;padding-inline:var(--s3)}
 
-  /* projets : des panneaux nettement séparés, chacun à sa couleur */
-  .hero+.sheet{padding-top:32px;background:var(--bg)}
+  /* projets : des panneaux à leur couleur, de même hauteur ; l'image prend la place que le texte lui laisse */
+  .hero+.sheet{padding-top:24px;background:var(--bg)}
   .sh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .case,.case.r{position:relative;display:block;margin:0 calc(max(var(--pad),var(--safe-x)) * -1 + 8px) 36px;padding:26px max(var(--pad),var(--safe-x)) 0;overflow:hidden;border-radius:var(--r-l);background:var(--surf);color:var(--si)}
+  .case,.case.r{position:relative;display:flex;flex-direction:column;min-height:min(640px,calc(100svh - var(--bar) - var(--safe-t) - 48px));margin:0 calc(max(var(--pad),var(--safe-x)) * -1 + 8px) 14px;padding:26px max(var(--pad),var(--safe-x)) 0;overflow:hidden;border-radius:var(--r-l);background:var(--surf);color:var(--si)}
   .case :is(.k,.study,.sum){display:none}
-  .case h3{margin:0;color:inherit;font-size:34px;line-height:1.05}
+  .case h3{margin:0;color:inherit;font-size:34px;line-height:1.05;overflow-wrap:anywhere}
   .case:nth-of-type(1) h3{font-size:46px}
   .pitch{display:block;max-width:30em;margin-top:var(--s2);font-size:var(--f-l);line-height:1.38}
   .case .acts{margin-top:var(--s4)}
   .case .pill.ink{min-height:50px;background:var(--si);color:var(--surf)}
-  .case .case-v,.case.r .case-v{--h:270px;height:var(--h);margin:22px 0 0;border-radius:0;background:none}
-  .case:nth-of-type(1) .case-v{--h:430px}
-  .case:nth-of-type(2) .case-v{--h:320px}
-  .case:nth-of-type(3) .case-v{--h:260px}
+  .case .case-v,.case.r .case-v{flex:1;align-self:stretch;height:auto;min-height:250px;margin:22px 0 0;border-radius:0;background:none}
   .case-v.phones img,.case-v .over{left:50%;top:6px;width:min(70vw,290px);margin-left:calc(min(70vw,290px) / -2);border:7px solid #111214;border-radius:38px;box-shadow:var(--sh)}
   .case-v .over{width:min(62vw,260px);margin-left:calc(min(62vw,260px) / -2)}
   .case-v .main{left:0;top:6px;width:170%}
@@ -464,7 +461,7 @@ footer a{display:inline-flex;align-items:center;min-height:32px;text-underline-o
   .case-v .blank{min-height:0;padding:0;background:none;text-align:left}
 
   /* les autres : une liste serrée */
-  .others{margin:var(--s9) 0}
+  .others{margin:44px 0 var(--s9)}
   .h-more{margin-bottom:var(--s2)}
   .more{grid-template-columns:minmax(0,1fr);gap:0;margin-bottom:0}
   .more li{grid-template-columns:96px 1fr;gap:14px;align-items:center;margin:0 -10px;padding:11px 10px}
@@ -539,6 +536,25 @@ footer a{display:inline-flex;align-items:center;min-height:32px;text-underline-o
   .doc :is(th,td){padding-right:var(--s2)}
   .lost{min-height:calc(100svh - var(--bar) - 150px)}
 }
+
+/* Téléphone : les projets se superposent au défilement. Chacun se fixe sous la barre, le suivant glisse par-dessus
+   et laisse dépasser le bord du précédent. Un panneau plus haut que l'écran (texte agrandi) ne se fixe qu'une fois
+   lu jusqu'en bas : --lift, donné par stack_controller.js. Écran trop bas ou animations réduites : une simple liste. */
+@media (max-width:700px) and (min-height:500px) and (prefers-reduced-motion:no-preference){
+  .stack{timeline-scope:--p2,--p3}
+  .stack .case{position:sticky;top:calc(var(--bar) + var(--safe-t) + 8px + var(--rank) * 9px - var(--lift,0px));transform-origin:50% 0;box-shadow:0 -10px 30px -18px rgb(10 10 14 / .45)}
+  .case:nth-of-type(1){--rank:0}
+  .case:nth-of-type(2){--rank:1;view-timeline:--p2}
+  .case:nth-of-type(3){--rank:2;view-timeline:--p3}
+  /* au clavier, le projet qui a le focus repasse devant ceux qui le couvrent */
+  .stack .case:has(:focus-visible){z-index:1}
+  /* le panneau recouvert recule un peu, là où le navigateur sait lier une animation au défilement */
+  @supports (animation-timeline:view()) and (timeline-scope:--x){
+    .case:nth-of-type(1){animation:recede linear both;animation-timeline:--p2;animation-range:entry 15% entry 100%}
+    .case:nth-of-type(2){animation:recede linear both;animation-timeline:--p3;animation-range:entry 15% entry 100%}
+  }
+}
+@keyframes recede{to{scale:.95}}
 
 /* au doigt, quelle que soit la largeur : des cibles d'au moins 44 px */
 @media (pointer:coarse){

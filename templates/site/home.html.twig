@@ -68,6 +68,7 @@
 {% if featured %}
 <section id="projets" aria-labelledby="h-projets">
   <div class="sh"><h2 id="h-projets">Projets</h2><p>{{ 'D’abord ceux que je montrerais en entretien : le problème, mes choix, et ce que ça donne.'|typo }}</p></div>
+  <div class="stack" data-controller="stack">
   {% for p in featured %}
   {% set shots = project_shots(p) %}
   {% set phones = p.kind == 'mobile' and shots.tall ? shots.tall|slice(0, 2) : [] %}
@@ -89,6 +90,7 @@
     </div>
   </article>
   {% endfor %}
+  </div>
 
   {% if others %}
   <div class="others">
