@@ -8,7 +8,7 @@ export default class extends Controller {
         let raf = 0;
         this.onScroll = () => { raf ||= requestAnimationFrame(() => { raf = 0; this.update(); }); };
         addEventListener('scroll', this.onScroll, { passive: true });
-        this.update();
+        this.onScroll();
     }
 
     disconnect() {

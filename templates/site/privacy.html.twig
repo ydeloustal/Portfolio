@@ -17,7 +17,7 @@
 <article class="wrap"><div class="doc">
 
   <h2>1. Responsable du traitement</h2>
-  <p>{{ profile.name }}, développeur web — <a href="mailto:{{ profile.email }}">{{ profile.email }}</a>. Site : <a href="{{ url('home') }}">{{ url('home')|trim('/', 'right') }}</a>.</p>
+  <p>{{ profile.name }}, développeur web — <a href="mailto:{{ profile.email }}">{{ profile.email }}</a>. Site : {{ app.request.host }}.</p>
 
   <h2>2. Données collectées</h2>
   <p>Le site ne collecte que les données que vous transmettez volontairement par le formulaire de contact :</p>
